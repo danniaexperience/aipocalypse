@@ -10,3 +10,52 @@ Registro de lo decidido en cada fase y de los valores ajustados.
 - **Panel de ajustes:** lil-gui (≈30 KB) en lugar de Tweakpane (más pesado).
 - **Referencias:** se suben al repositorio. Según el equipo, los personajes se generaron con IA a partir de una referencia y forman parte de la ficción.
 - **Cámara en local multijugador:** el grupo queda atado al encuadre (como un beat'em up cooperativo); nadie puede salir de la pantalla.
+
+## Fase 2a · Blocking jugable (8 de diciembre de 2026)
+
+### Arquitectura
+- **Simulación sin Phaser** (`src/sim/`): héroes, enemigos, combate, rondas e IA en TypeScript puro, con paso fijo de 1/60 s y aleatoriedad con semilla (`Rng`). Phaser solo dibuja (`src/render/`) y lee la entrada (`src/input/`). Así el anfitrión podrá simular en la fase 3.
+- **Colisiones propias de cajas (AABB)** dentro de la simulación, en lugar de la física Arcade de Phaser: son el mismo modelo (cajas alineadas), pero Arcade vive dentro de una escena y la simulación debe poder correr sin dibujo. Se resuelve eje por eje para deslizarse por las paredes.
+- **Configuración viva:** `src/config/*.ts` forma un único objeto `CONFIG`; la simulación lo lee en cada paso y el panel (lil-gui, tecla P o botón ⚙) lo edita en vivo y lo exporta a JSON.
+- **Escalado entero en píxeles físicos:** el lienzo de 480×270 se amplía n veces en píxeles reales del dispositivo (teniendo en cuenta `devicePixelRatio`), con bandas negras. En un móvil de 844×390 a DPR 3 se ve a ×4 físico (640×360 CSS).
+- **Controles táctiles en el DOM** (fuera del lienzo, nítidos y en la zona segura). Joystick flotante: aparece donde se toca en el 45 % izquierdo. `?touch=1` los fuerza en escritorio.
+- **Campo de flujo:** rejilla de 16 px (90×51), Dijkstra multi-origen desde todos los héroes en pie, recalculado cada 0,2 s. Sin cortar esquinas. A menos de ~2 celdas, el enemigo va directo al héroe más cercano.
+- **Reutilización:** los enemigos y sus rectángulos se reciclan; la reserva solo crece si se sube el tope.
+
+### Interpretaciones del diseño
+- **"Los enemigos de las rondas anteriores más los propios":** la ronda *n* genera la suma de los lentos propios de las rondas 1..*n*, con los propios creciendo un 30 % por ronda. Los vivos al acabar la ronda pasan a la siguiente.
+- **Grupos:** los lentos salen en grupos de 4 a 8 por una misma entrada; cada grupo lleva 1 medio por cada 4 lentos. Los grupos se reparten durante el 80 % inicial de la ronda.
+- **Diagonales:** abiertas en las rondas pares (2, 4, 6, 8) y en la 10.
+- **Escalado por jugadores:** +50 % de enemigos y +15 % de vida enemiga por cada jugador adicional.
+- **Oleada final (ronda 10):** ×1,5 enemigos sobre la suma acumulada.
+- **Entre rondas:** cartel de 5 s; los enemigos se congelan y los héroes pueden moverse pero no atacar. Al acabar cada ronda: +20 % de vida (+15 % más si está Mordaz), y los caídos y muertos vuelven con el 25 % de vida.
+- **Caídas:** un caído se desangra en 15 s; un compañero a menos de 26 px lo levanta manteniendo E/RB/botón «Levantar» 2 s (vuelve con el 35 % y 1,5 s de invulnerabilidad). Quien se desangra queda fuera hasta el final de la ronda.
+- **Autorresurrección (solo):** automática a los 2 s de caer, con el 50 % de vida. Solo una por partida.
+- **Caja de ataque:** la de recibir golpes (14×20) alargada un 50 % hacia donde se mira (en diagonal, en los dos ejes). Incluye el cuerpo del héroe, como dice el diseño.
+- **Estados:** reaplicar renueva la duración, no acumula. El daño de estado ignora la invulnerabilidad tras golpe.
+- **Enemigos y héroe no chocan:** los enemigos se plantan a 12 px (pies a pies) y los héroes pueden atravesar la horda rodando.
+- **Cámara:** solo sigue al jugador 1. En local, centro del grupo atado a un encuadre de 480×270 (nadie sale de pantalla) y zoom 2 si el grupo cabe en 180×95 px.
+- **Bonos de Pippo (oro) y Codex (energía)** se calculan y se muestran en el cartel inicial, pero no tienen efecto hasta las fases 2b y 2c.
+- **Especial (L / Y / botón Esp.)** se lee pero no hace nada hasta la fase 2b.
+- **No se repite personaje** en la selección (ya confirmado por otro jugador = bloqueado).
+
+### Valores iniciales
+| Grupo | Valor |
+|---|---|
+| Velocidad (1-10 → px/s) | 60 → 140 · Nemty 78, Pippo 131, Codex 104, Mordaz 78 |
+| Vida (1-10 → HP) | 60 → 140 · Nemty 131, Pippo 87, Codex 104, Mordaz 104 (+10 con Nemty en el grupo) |
+| Daño | fuerza × 3 · golpe 2 ×1,25 · fuerte ×2,2 |
+| Estamina máx. / recarga por s | Nemty 3 / 1,2 · Pippo 5 / 2,5 · Codex 4 / 2,0 · Mordaz 3 / 2,0 · pausa antes de recargar 0,5 s |
+| Golpe | 0,06 s preparación · 0,10 activo · 0,12 recuperación · combo si se encadena en 0,4 s · empuje 110 · aturdido 0,15 s |
+| Golpe fuerte | 2 de estamina · 0,22 / 0,12 / 0,25 s · empuje 240 · aturdido 0,35 s |
+| Rodar | ×2,4 velocidad · 0,28 s · 0,24 s invulnerable · espera 1,0 s (Pippo 0,9, Codex 0,6) |
+| Cajas | héroe: pies 10×6, golpes 14×20 · lento: 10×6 y 14×18 · medio: 8×6 y 12×16 |
+| Lento | 30 px/s · 60 HP · 8 daño · veneno 1/8 |
+| Medio | 55 px/s · 35 HP · 6 daño · sangrado 1/5 |
+| Contacto | un golpe cada 0,8 s por enemigo · héroe 0,4 s invulnerable |
+| Sangrado / veneno | 3/s durante 4 s · 2/s durante 6 s |
+| Rondas | 8 lentos propios en la ronda 1 · +30 % cantidad y +10 % vida y daño por ronda · tope 120 vivos |
+| Mapa | 16 bloques · zona central 256×168 en el centro del mundo |
+
+### Rendimiento medido
+Escritorio, 120 enemigos vivos persiguiendo: 0,24 ms de simulación y 0,7 ms por fotograma completo. No medido aún en un móvil real.

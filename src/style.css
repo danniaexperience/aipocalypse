@@ -42,3 +42,105 @@ html, body {
 @media (orientation: portrait) and (pointer: coarse) {
   #rotate { display: flex; }
 }
+
+/* ── Controles táctiles ── */
+#touch {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+.t-stick-zone {
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 0;
+  width: 45%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.t-base {
+  position: fixed;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  display: none;
+  pointer-events: none;
+}
+.t-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translate(-50%, -50%);
+}
+.t-buttons {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 14px);
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  width: 210px;
+  height: 160px;
+  pointer-events: none;
+}
+.t-btn {
+  position: absolute;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font: 600 11px system-ui, sans-serif;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  pointer-events: auto;
+  touch-action: none;
+}
+.t-btn.on { background: rgba(255, 255, 255, 0.45); }
+.t-attack { right: 0; bottom: 0; width: 70px; height: 70px; font-size: 13px; }
+.t-heavy { right: 80px; bottom: 2px; width: 52px; height: 52px; }
+.t-roll { right: 6px; bottom: 80px; width: 52px; height: 52px; }
+.t-special { right: 70px; bottom: 66px; width: 44px; height: 44px; }
+.t-revive {
+  right: 128px;
+  bottom: 70px;
+  width: 72px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(80, 255, 140, 0.3);
+  border-color: rgba(120, 255, 160, 0.8);
+}
+
+/* ── Botones de esquina: debug y panel ── */
+#corner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 6px);
+  right: calc(env(safe-area-inset-right) + 6px);
+  z-index: 20;
+  display: flex;
+  gap: 6px;
+}
+#corner button {
+  font: 600 11px system-ui, sans-serif;
+  color: #ddd;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+/* ── Panel de ajustes ── */
+.lil-gui.root.settings-panel {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 36px);
+  right: calc(env(safe-area-inset-right) + 6px);
+  max-height: calc(100% - 46px);
+  overflow-y: auto;
+  z-index: 30;
+}
