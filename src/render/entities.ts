@@ -54,6 +54,9 @@ export class EntityRenderer {
   private enemyAnim: EnemyAnim[] = [];
   private ghosts: Ghost[] = [];
   private heroFlip: boolean[] = [];
+  /** Distancia recorrida por cada héroe (casillas) y su última posición: marca el paso al andar. */
+  private heroDist: number[] = [];
+  private heroPrev: { x: number; y: number }[] = [];
   /** Anillo bajo cada héroe: de su color en pie (para encontrarlo en la horda) y rojo al caer. */
   private heroRings: THREE.Mesh[] = [];
   private heroColors: THREE.Color[] = [];
@@ -110,6 +113,8 @@ export class EntityRenderer {
       this.tags.push(tag);
       this.bars.push(bar);
       this.heroFlip.push(false);
+      this.heroDist.push(0);
+      this.heroPrev.push({ x: p.x, y: p.y });
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.62, 0.8, 40).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color: '#ff3030', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
@@ -220,6 +225,9 @@ export class EntityRenderer {
       L.setScale(GRAPHICS.heroScale);
       const s = this.inst;
       const x = p.x / T, z = p.y / T;
+      const prev = this.heroPrev[p.id];
+      this.heroDist[p.id] += Math.min(1, Math.hypot(p.x - prev.x, p.y - prev.y) / T);
+      prev.x = p.x; prev.y = p.y;
       Object.assign(s, { x, y: 0, z, rot: 0, r: 1, g: 1, b: 1, flash: 0, alpha: 1, scale: 1, lift: 0 });
       if (p.fx > 0.1) this.heroFlip[p.id] = false;
       else if (p.fx < -0.1) this.heroFlip[p.id] = true;
@@ -352,7 +360,11 @@ export class EntityRenderer {
       s.scale = 0.88;
     } else if (p.moving) {
       s.anim = 'walk';
-      s.frame = Math.floor(t * 11 + p.id * 2);
+      // Hojas nuevas: el paso sigue a la distancia recorrida, así los pies patinan menos.
+      // Las antiguas (vista lateral) siguen a ritmo fijo.
+      s.frame = L.directional('walk')
+        ? Math.floor((this.heroDist[p.id] / GRAPHICS.walkStride) * L.frames('walk'))
+        : Math.floor(t * 11 + p.id * 2);
     } else {
       s.anim = 'idle';
       s.frame = Math.floor(t * 8 + p.id * 3);

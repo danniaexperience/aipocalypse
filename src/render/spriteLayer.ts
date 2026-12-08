@@ -205,6 +205,11 @@ export class SpriteLayer {
     this.count = 0;
   }
 
+  /** La animación viene de una hoja nueva, con 5 direcciones. */
+  directional(anim: string): boolean {
+    return this.meta.anims[anim]?.dirs === 5;
+  }
+
   frames(anim: string): number {
     return this.meta.anims[anim]?.frames ?? 1;
   }

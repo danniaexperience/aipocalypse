@@ -320,3 +320,34 @@ Se añadió a `docs/prompts-nano-banana.md`:
 - La regla de coherencia: mismas piezas en todos los fotogramas y en las dos imágenes.
 - Los nombres `-1` y `-2` y la frase para pedir la segunda mitad.
 - Que un PNG transparente también vale.
+
+## Fase 2a.7 · Andar de Nemty y paso según la distancia (8 de diciembre de 2026)
+
+Nano Banana entregó `nemty-andar` en dos imágenes con fondo transparente (`referencias/animaciones/nemty-andar-1.png` y `-2.png`, copias WebP del chat pasadas a PNG). Ya solo quedan en vista lateral antigua los golpes de Nemty.
+
+### Revisión
+
+| | Filas 1–3 | Filas 4–5 |
+|---|---|---|
+| Altura de pie | 275 px | 272 px |
+| Hueco mínimo entre filas / fotogramas | 46 / 8 px | 236 / 28 px |
+| Coherencia (piezas que aparecen y desaparecen) | Bien | Bien |
+
+Las piernas por dirección:
+- **Abajo-derecha y derecha:** buenos pasos.
+- **Abajo y arriba:** pasos cortos, casi en el sitio; de frente y de espaldas se nota poco.
+- **Arriba-derecha:** solo da un paso (fotogramas 3–6, una pierna) y en el resto está quieto. Puede parecer que cojea; si molesta, se pide de nuevo solo esa imagen.
+
+### Paso según la distancia
+- Antes el fotograma de andar iba a 11 por segundo fijos. Nemty avanza 77,8 u/s (4,9 casillas/s), así que en cada ciclo de pasos recorría unas 3,5 casillas y los pies patinaban.
+- Ahora, en las hojas nuevas, el fotograma sale de la distancia recorrida: `GRAPHICS.walkStride` = casillas por ciclo completo (dos pasos). Con 2,4, Nemty anda a unos 16 fotogramas por segundo y se para justo cuando se para.
+- No es un ajuste exacto: con un paso realista (~1,4 casillas por ciclo para su tamaño) las piernas irían a 28 fotogramas por segundo y parecería que corre. 2,4 es el término medio; se ajusta desde el panel (*Gráficos 3D*).
+- Las hojas antiguas (vista lateral) siguen a 11 fotogramas por segundo.
+
+| Valor | Por defecto |
+|---|---|
+| `walkStride` (casillas por ciclo de andar) | 2,4 |
+
+### Comprobado
+- Andando en las 8 direcciones a 1280×720 (`docs/capturas/nemty-andar.gif`, a la velocidad real) y a 844×390, sin errores.
+- Tests (43) y `vite build` pasan.

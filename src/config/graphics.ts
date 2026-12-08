@@ -28,6 +28,11 @@ export const GRAPHICS = {
   autoQuality: true,
   /** Casillas por píxel de las hojas: fija el tamaño de cada sprite en el mundo. */
   heroScale: 0.019,
+  /**
+   * Casillas que avanza un héroe en un ciclo completo de andar (dos pasos), en las hojas nuevas.
+   * El fotograma sale de la distancia recorrida: más bajo = pasos más rápidos y menos patinar.
+   */
+  walkStride: 2.4,
   slowScale: 0.018,
   mediumScale: 0.017,
   /** Ascuas flotando en el aire. */
