@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cloneConfig } from '../src/config';
-import { OBSTACLES } from '../src/config/world';
 import { moveWithCollision } from '../src/sim/collision';
 import { FlowField, UNREACHABLE } from '../src/sim/flowfield';
 import { attackRect, hurtRect, overlaps, quantize8 } from '../src/sim/geom';
 import { Rng } from '../src/sim/rng';
 import { groupBonuses } from '../src/sim/rules/bonuses';
+import { allConnected, generateMap } from '../src/sim/rules/map';
 import {
   buildSpawnSchedule, diagonalsOpen, enemyDamageMult, ownSlowCount, roundDuration, roundEnemyCounts,
 } from '../src/sim/rules/rounds';
@@ -147,8 +147,8 @@ describe('bonificaciones de grupo', () => {
 describe('geometría y colisiones', () => {
   it('la caja de ataque es la de recibir golpes con +50 % hacia donde mira', () => {
     const h = hurtRect(100, 100, { w: 14, h: 20 });
-    expect(attackRect(h, 1, 0, 0.5)).toEqual({ x: 93, y: 80, w: 21, h: 20 });
-    expect(attackRect(h, -1, 0, 0.5)).toEqual({ x: 86, y: 80, w: 21, h: 20 });
+    expect(attackRect(h, 1, 0, 0.5)).toEqual({ x: 93, y: 90, w: 21, h: 20 });
+    expect(attackRect(h, -1, 0, 0.5)).toEqual({ x: 86, y: 90, w: 21, h: 20 });
     const q = quantize8(1, 1);
     const diag = attackRect(h, q.x, q.y, 0.5);
     expect(diag.w).toBe(21);
@@ -170,9 +170,62 @@ describe('geometría y colisiones', () => {
     expect(overlaps({ x: p.x - 5, y: p.y - 3, w: 10, h: 6 }, wall[0])).toBe(false);
   });
 
-  it('el mapa tiene entre 12 y 20 obstáculos', () => {
-    expect(OBSTACLES.length).toBeGreaterThanOrEqual(12);
-    expect(OBSTACLES.length).toBeLessThanOrEqual(20);
+});
+
+describe('escenario aleatorio', () => {
+  const cfg = cloneConfig();
+  const T = cfg.world.tile;
+
+  it('es cuadrado: 60×60 casillas de 16 u', () => {
+    expect(cfg.world.tiles * T).toBe(cfg.world.width);
+    expect(cfg.world.width).toBe(cfg.world.height);
+  });
+
+  it('reparte bloques distintos con cada semilla, alineados a las casillas', () => {
+    const a = generateMap(new Rng(1), cfg.world, cfg.mapGen);
+    const b = generateMap(new Rng(2), cfg.world, cfg.mapGen);
+    expect(a.blocks.length).toBeGreaterThan(25);
+    expect(JSON.stringify(a.blocks)).not.toBe(JSON.stringify(b.blocks));
+    for (const k of a.blocks) for (const v of [k.x, k.y, k.w, k.h]) expect(v % T).toBe(0);
+  });
+
+  it('la misma semilla da el mismo mapa', () => {
+    const a = generateMap(new Rng(7), cfg.world, cfg.mapGen);
+    const b = generateMap(new Rng(7), cfg.world, cfg.mapGen);
+    expect(a).toEqual(b);
+  });
+
+  it('deja libres la zona central y las entradas, sin bloques solapados', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = generateMap(new Rng(seed), cfg.world, cfg.mapGen);
+      for (const k of m.blocks) {
+        expect(overlaps(k, m.centerZone)).toBe(false);
+        for (const e of Object.values(m.entries)) expect(overlaps(k, { x: e.x - 1, y: e.y - 1, w: 2, h: 2 })).toBe(false);
+      }
+      for (let i = 0; i < m.blocks.length; i++) for (let j = i + 1; j < m.blocks.length; j++) {
+        expect(overlaps(m.blocks[i], m.blocks[j])).toBe(false);
+      }
+    }
+  });
+
+  it('todo el suelo libre queda conectado con el centro', () => {
+    const n = cfg.world.tiles;
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = generateMap(new Rng(seed), cfg.world, cfg.mapGen);
+      const blocked = new Uint8Array(n * n);
+      for (const k of m.blocks) {
+        for (let y = k.y / T; y < (k.y + k.h) / T; y++) for (let x = k.x / T; x < (k.x + k.w) / T; x++) blocked[y * n + x] = 1;
+      }
+      expect(allConnected(blocked, n)).toBe(true);
+    }
+  });
+
+  it('detecta un bolsillo aislado', () => {
+    const n = 5;
+    const blocked = new Uint8Array(n * n);
+    // Anillo alrededor de la esquina (0,0): esa casilla queda aislada.
+    blocked[1] = 1; blocked[n] = 1; blocked[n + 1] = 1;
+    expect(allConnected(blocked, n)).toBe(false);
   });
 });
 
@@ -198,10 +251,12 @@ describe('campo de flujo', () => {
   });
 
   it('todas las entradas del mapa llegan al centro', () => {
-    const f = new FlowField(1440, 810, 16, OBSTACLES, 5);
-    f.compute([{ x: 720, y: 405 }]);
-    for (const [x, y] of [[720, 8], [720, 802], [8, 405], [1432, 405], [14, 10], [1426, 10], [14, 800], [1426, 800]]) {
-      expect(f.distanceAt(x, y)).not.toBe(UNREACHABLE);
+    const cfg = cloneConfig();
+    for (let seed = 1; seed <= 10; seed++) {
+      const m = generateMap(new Rng(seed), cfg.world, cfg.mapGen);
+      const f = new FlowField(cfg.world.width, cfg.world.height, 16, m.blocks, 6);
+      f.compute([{ x: cfg.world.width / 2, y: cfg.world.height / 2 }]);
+      for (const e of Object.values(m.entries)) expect(f.distanceAt(e.x, e.y)).not.toBe(UNREACHABLE);
     }
   });
 });

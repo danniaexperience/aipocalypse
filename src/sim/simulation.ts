@@ -1,9 +1,10 @@
-// Simulación del juego: héroes, enemigos, combate y rondas. Sin Phaser.
+// Simulación del juego: héroes, enemigos, combate y rondas. Sin dependencias de dibujo (Three.js).
 // Lee la configuración en cada paso, así los cambios del panel se aplican en vivo.
 import type { CharacterId } from '../config/characters';
 import type { EnemyKind } from '../config/enemies';
 import type { GameConfig } from '../config';
-import { CENTER_ZONE, ENTRIES, type EntryId, OBSTACLES, PLAYER_STARTS, type Rect } from '../config/world';
+import type { EntryId, Rect } from '../config/world';
+import { type Block, type GameMap, generateMap } from './rules/map';
 import { moveWithCollision } from './collision';
 import { FlowField, UNREACHABLE } from './flowfield';
 import { attackRect, clamp, hurtRect, overlaps, quantize8 } from './geom';
@@ -28,8 +29,10 @@ const SEP_CELL = 16;
 export class Simulation {
   readonly players: Player[];
   readonly enemies: Enemy[] = [];
-  readonly obstacles: readonly Rect[] = OBSTACLES;
-  readonly centerZone: Rect = CENTER_ZONE;
+  /** Escenario de esta partida (bloques al azar, zona central, entradas). */
+  readonly map: GameMap;
+  readonly obstacles: readonly Block[];
+  readonly centerZone: Rect;
   readonly flow: FlowField;
   readonly rng: Rng;
   phase: Phase = 'intro';
@@ -60,7 +63,11 @@ export class Simulation {
     this.rng = new Rng(opts.seed ?? 12345);
     this.tether = opts.tether ?? null;
     const w = cfg.world;
-    this.flow = new FlowField(w.width, w.height, w.flowCell, OBSTACLES, cfg.boxes.slowFoot.w / 2);
+    // El mapa usa su propio generador (derivado de la semilla) para no alterar el resto de sorteos.
+    this.map = generateMap(new Rng(((opts.seed ?? 12345) ^ 0x5bd1e995) >>> 0), w, cfg.mapGen);
+    this.obstacles = this.map.blocks;
+    this.centerZone = this.map.centerZone;
+    this.flow = new FlowField(w.width, w.height, w.flowCell, this.obstacles, cfg.boxes.slowFoot.w / 2);
     this.sepCols = Math.ceil(w.width / SEP_CELL);
     this.sepRows = Math.ceil(w.height / SEP_CELL);
     this.sepHead = new Int32Array(this.sepCols * this.sepRows);
@@ -82,7 +89,7 @@ export class Simulation {
 
   private makePlayer(id: number, char: CharacterId): Player {
     const c = this.cfg.characters[char];
-    const start = PLAYER_STARTS[id % PLAYER_STARTS.length];
+    const start = this.map.starts[id % this.map.starts.length];
     const maxHp = heroMaxHp(c, this.cfg.statScale, this.bonuses.bonusHp);
     return {
       id, char, x: start.x, y: start.y, fx: 0, fy: 1, moving: false,
@@ -223,13 +230,13 @@ export class Simulation {
       this.enemies.push(e);
     }
     const s = this.cfg.enemies[kind];
-    const ent = ENTRIES[entry];
+    const ent = this.map.entries[entry];
     const hpMult = enemyHpMult(this.round, this.players.length, this.cfg.rounds);
     e.id = this.nextEnemyId++;
     e.active = true;
     e.kind = kind;
-    e.x = clamp(ent.x + this.rng.range(-12, 12), 6, this.cfg.world.width - 6);
-    e.y = clamp(ent.y + this.rng.range(-8, 8), 6, this.cfg.world.height - 6);
+    e.x = clamp(ent.x + this.rng.range(-16, 16), 8, this.cfg.world.width - 8);
+    e.y = clamp(ent.y + this.rng.range(-16, 16), 8, this.cfg.world.height - 8);
     e.kx = 0;
     e.ky = 0;
     e.maxHp = e.hp = s.hp * hpMult;
@@ -411,7 +418,7 @@ export class Simulation {
       const dl = Math.hypot(dx, dy) || 1;
       e.kx = (dx / dl) * a.knockback;
       e.ky = (dy / dl) * a.knockback;
-      this.events.push({ type: 'hit', x: e.x, y: e.y - 8, amount: dmg, heavy });
+      this.events.push({ type: 'hit', x: e.x, y: e.y, amount: dmg, heavy });
       if (e.hp <= 0) this.killEnemy(e);
     }
   }
@@ -478,7 +485,7 @@ export class Simulation {
     for (const p of this.players) {
       if (p.state !== 'alive') continue;
       p.x = clamp(p.x, center.x - hw, center.x + hw);
-      p.y = clamp(p.y, center.y - hh + 20, center.y + hh);
+      p.y = clamp(p.y, center.y - hh, center.y + hh);
     }
   }
 
@@ -628,7 +635,7 @@ export class Simulation {
             applyStatus(touching.status, s.effect, cfg.status);
             st = s.effect;
           }
-          this.events.push({ type: 'heroHit', player: touching.id, amount: e.damage, status: st });
+          this.events.push({ type: 'heroHit', player: touching.id, enemy: e.id, amount: e.damage, status: st });
           this.damageHero(touching, e.damage);
         }
       }

@@ -17,10 +17,10 @@ export function footRect(x: number, y: number, s: Size, out: Rect = { x: 0, y: 0
   return out;
 }
 
-/** Caja de recibir golpes: de pie sobre (x, y). */
+/** Caja de recibir golpes: huella sobre el suelo, centrada en (x, y) (en 3D el suelo es el plano x-z). */
 export function hurtRect(x: number, y: number, s: Size, out: Rect = { x: 0, y: 0, w: 0, h: 0 }): Rect {
   out.x = x - s.w / 2;
-  out.y = y - s.h;
+  out.y = y - s.h / 2;
   out.w = s.w;
   out.h = s.h;
   return out;

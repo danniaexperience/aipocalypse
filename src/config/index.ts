@@ -4,11 +4,12 @@
 import { CHARACTERS, STAT_SCALE } from './characters';
 import { BOXES, COMBAT } from './combat';
 import { DEBUG } from './debug';
+import { GRAPHICS } from './graphics';
 import { ENEMIES, ENEMY_AI } from './enemies';
 import { CAMERA, DOWNED, GROUP_BONUS } from './players';
 import { ROUNDS } from './rounds';
 import { STATUS } from './status';
-import { WORLD } from './world';
+import { MAP_GEN, WORLD } from './world';
 
 export const CONFIG = {
   characters: CHARACTERS,
@@ -23,6 +24,8 @@ export const CONFIG = {
   groupBonus: GROUP_BONUS,
   camera: CAMERA,
   world: WORLD,
+  mapGen: MAP_GEN,
+  graphics: GRAPHICS,
   debug: DEBUG,
 };
 

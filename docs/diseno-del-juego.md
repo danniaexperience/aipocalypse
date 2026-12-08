@@ -73,7 +73,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 
 ## 5. Mapa y cámara
 
-- ✅ El mapa tiene 3×3 pantallas. Cada pantalla mide 480×270, así que el mundo interno mide 1440×810 px.
+- ✅ El mapa es un cuadrado de 60×60 casillas y cada personaje ocupa 1×1 (fase 2a.4; antes eran 3×3 pantallas de 480×270). Los bloques se reparten al azar en cada partida, siempre con el centro y las avenidas de entrada despejados.
 - ✅ Los jugadores empiezan y se quedan en una zona central controlada.
 - ✅ Los obstáculos son simples: barras y bloques, como el blocking de una ciudad.
 - ✅ Los enemigos entran por el norte, el sur, el este y el oeste, y a veces por las diagonales.

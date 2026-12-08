@@ -27,7 +27,7 @@ export const ENEMY_AI = {
   /** Distancia (entre pies) a la que se plantan frente al héroe (px). */
   stopDistance: 12,
   /** Radio y fuerza con la que se separan entre sí. */
-  separationRadius: 13,
+  separationRadius: 16,
   separationStrength: 60,
   /** Frenado del empuje recibido (por segundo). */
   knockbackDamping: 9,

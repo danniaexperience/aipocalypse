@@ -47,10 +47,10 @@ export const COMBAT = {
 
 /** Cajas de colisión (px). La posición de una entidad es el centro de sus pies. */
 export const BOXES = {
-  heroFoot: { w: 10, h: 6 },
-  heroHurt: { w: 14, h: 20 },
-  slowFoot: { w: 10, h: 6 },
-  slowHurt: { w: 14, h: 18 },
-  mediumFoot: { w: 8, h: 6 },
-  mediumHurt: { w: 12, h: 16 },
+  heroFoot: { w: 12, h: 12 },
+  heroHurt: { w: 16, h: 16 },
+  slowFoot: { w: 12, h: 12 },
+  slowHurt: { w: 16, h: 16 },
+  mediumFoot: { w: 11, h: 11 },
+  mediumHurt: { w: 15, h: 15 },
 };

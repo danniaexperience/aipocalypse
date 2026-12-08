@@ -111,3 +111,117 @@ Decisión del equipo: subir la definición para aprovechar las hojas ilustradas,
   - Las cajas de golpe (14×20) no han cambiado aunque los sprites ilustrados sean algo más altos. Se revisarán cuando lleguen las hojas definitivas.
   - Pantallas con menos de 960×540 píxeles físicos (móviles de densidad 1, raros) se reducen sin escala entera.
   - Rendimiento: el lienzo tiene 4 veces más píxeles. En escritorio va sobrado; falta medirlo en un móvil real.
+
+## Fase 2a.4 · Versión 3D con Three.js y escenario aleatorio (8 de diciembre de 2026)
+
+Petición del equipo: quitar todo el arte anterior, usar **solo** las referencias nuevas (portada, selección de personaje, hojas maestras de los cuatro héroes y hoja de enemigos) y rehacer el juego en Three.js, con un escenario cuadrado donde cada personaje ocupa 1×1 y bloques repartidos al azar, manteniendo la lógica del juego.
+
+Decisiones confirmadas: **sprites 2.5D** (los personajes salen de las hojas y se dibujan dentro de una escena 3D real), **60×60 casillas** y **sustituir Phaser** del todo.
+
+### Librerías
+- **Three.js 0.187** para todo el dibujo. Se usan sus módulos de ejemplo `EffectComposer`, `UnrealBloomPass` y `OutputPass` para el postproceso.
+- **GSAP 3.15** solo para la interfaz (portada, selección, HUD, carteles y transiciones). Es ligera y los tiempos de la interfaz no afectan a la simulación.
+- **No se añade motor de física** (cannon, Rapier…): las colisiones son cajas alineadas que ya resuelve la simulación y deben seguir siendo deterministas para la red.
+- **No se añade la librería `postprocessing`**: el bloom de Three.js a media resolución cuesta ~2 ms y basta.
+- Phaser desinstalado. Siguen lil-gui (panel), Vitest (tests) y sharp (recorte de hojas).
+
+### Arte: solo las referencias nuevas
+- Borrado: portada, fichas, marco, caras y hojas anteriores, los sprites procedurales, `scripts/build-sheets.mjs` y las instrucciones de Nano Banana.
+- `referencias/` contiene ahora: `portada.jpg`, `seleccion.jpg`, `hoja-codecs.jpg`, `hoja-mordaz.jpg`, `hoja-nemty.jpg`, `hoja-pippo.jpg` y `hoja-enemigos.jpg`.
+- `npm run assets` (`scripts/build-assets.mjs`) recorta las filas de animación de cada hoja. Por cada fila:
+  1. Quita el fondo por distancia al color mediano de la caja.
+  2. Borra la etiqueta de texto.
+  3. Cierra huecos con dilatar, rellenar y erosionar.
+  4. Separa los fotogramas por columnas vacías y, si no salen los que debe haber, por la rejilla fija de la hoja.
+  5. Alinea los pies y genera un atlas por personaje (una fila por animación) y `src/render/atlas.gen.ts`.
+
+| Atlas | Celda (px) | Animaciones (fotogramas) |
+|---|---|---|
+| Nemty | 172×106 | reposo 8 · andar 8 · ataque 1: 6 · ataque 2: 6 · especial 8 |
+| Pippo | 234×112 | 8 · 8 · 6 · 6 · 8 |
+| Codecs | 226×115 | 8 · 8 · 6 · 6 · 8 |
+| Mordaz | 226×110 | 7 · 7 · 6 · 6 · 7 |
+| Zombi (lento) | 146×114 | reposo 6 · andar 6 · ataque 6 · habilidad 6 |
+| Robot (medio) | 150×110 | 6 · 6 · 6 · 6 |
+
+- Fichas de selección (500×1125, recortadas de `seleccion.jpg` con nombre y estadísticas ya dibujados), caras de 96×96 para el HUD y portada a 1600 px de alto. Todo junto pesa unos 3,3 MB.
+
+### Escenario
+- **60×60 casillas**, 1 casilla = 16 u, mundo de 960×960 u. Three.js trabaja en casillas (x = u/16, z = u/16).
+- **Generación con semilla** (`src/sim/rules/map.ts`, con tests): la misma semilla da el mismo mapa, lo que sirve para la red.
+- **Zonas libres:** el centro (12×12), las avenidas norte-sur y este-oeste (4 de ancho) y una escalera de diagonales desde cada esquina.
+- **Tipos de bloque:** edificios de 2–5 × 2–5 (altura visual de 2 a 5), muros de 3–7 × 1 y cajas de 1×1.
+- **Reglas:** 2 casillas de hueco mínimo entre bloques y 2 de margen con el borde. Antes de aceptar cada bloque se comprueba con una búsqueda en anchura que todo el suelo libre sigue conectado con el centro.
+- **Entradas** en el centro de cada lado y en las esquinas; los jugadores empiezan alrededor del centro.
+- **Cajas en unidades:** héroe 12×12 (pies) y 16×16 (golpes), lento 12×12 / 16×16, medio 11×11 / 15×15. La caja de golpes ahora va centrada en los pies (es una huella en el suelo). La separación entre enemigos sube a 16.
+
+| Parámetro (`MAP_GEN`) | Valor |
+|---|---|
+| Intentos / bloques máx. | 260 / 70 |
+| Centro / ancho de avenida | 12 / 4 casillas |
+| Hueco / margen de borde | 2 / 2 casillas |
+| Reparto | 40 % edificios · 35 % muros · resto cajas |
+
+### Dibujo 3D
+- **Cámara** en perspectiva (36° de campo, 58° de inclinación) que ve como mínimo 30×17 casillas: es el encuadre al que se atan los jugadores locales. Jugando solo se acerca (×0,68); en grupo se acerca hasta ×0,7 si están juntos. Tiene temblor en golpes fuertes, daño y caídas.
+- **Sprites 2.5D instanciados:** una sola llamada de dibujo por atlas con un sombreador propio. Cada sprite:
+  - mira a la cámara y se apoya en sus pies;
+  - su profundidad es la de un plano **vertical** que pasa por los pies, así no se mete en el muro de detrás y sí lo tapa lo que tiene delante;
+  - lo iluminan la luz ambiente y los fuegos cercanos, y le afecta la niebla;
+  - el parpadeo de invulnerable y el desvanecer se hacen por tramado, sin ordenar transparencias.
+- **Silueta:** los héroes tapados por un bloque se ven como silueta de su color. Los enemigos que tienen delante sí los tapan: la silueta solo aparece detrás de bloques, para no formar manchas en las aglomeraciones.
+- **Anillo de color:** cada héroe lleva debajo un anillo de su color, para encontrarlo entre la multitud.
+- **Animaciones:**
+  - Héroes: reposo, andar y golpe 1, golpe 2 y golpe fuerte (fila *especial*), repartidos según el avance de cada acción.
+  - Rodar gira el sprite. Al caer se tumba con un anillo rojo pulsante debajo.
+  - Al mirar a la izquierda el sprite se voltea; el daño lo marca un destello blanco y el veneno o el sangrado tiñen el sprite.
+  - Enemigos: andar o reposo según se muevan. Usan la fila *ataque* al golpear y *habilidad* cuando el golpe aplica veneno o sangrado.
+  - Al morir, el enemigo cae hacia atrás, se hunde y se desvanece.
+- **Escenario:**
+  - Suelo de losas de 1×1 y texturas pintadas en código (ladrillo, hormigón con franjas de peligro, cajas, azoteas y ventanas encendidas como mapa emisivo).
+  - Sol con sombras que siguen a la cámara y hasta 5 edificios en llamas con llama de tres capas y luz parpadeante.
+  - Ascuas flotando, escombros y manchas instanciados, zona central cian que pulsa y flechas en las entradas (las diagonales se apagan mientras están cerradas).
+- **Efectos reutilizables:** chispas y salpicaduras en búferes fijos (700 + 900 partículas) y ondas de choque en el suelo (golpe fuerte, muertes, caídas, reanimación, inicio de ronda).
+- **Postproceso:** bloom a media resolución y tonos ACES.
+
+| Valor (`GRAPHICS`) | Por defecto |
+|---|---|
+| Campo de visión / inclinación | 36° / 58° |
+| Encuadre mínimo | 30×17 casillas |
+| Acercamiento solo / grupo junto | 0,68 / 0,7 |
+| Escala de sprites (casillas por píxel) | héroes 0,019 · zombi 0,018 · robot 0,017 |
+| Bloom | sí, fuerza 0,6 |
+| Sombras | sí (mapa de 2048) |
+| Densidad máxima de píxeles | 2 |
+| Calidad automática | sí |
+| Ascuas | 140 |
+
+### Interfaz (DOM + GSAP)
+- **Portada:** la ilustración con un fondo desenfocado y el mapa 3D de la próxima partida girando detrás.
+- **Selección:** las cuatro fichas tal cual, con el mismo sistema de asientos que antes (P1 con teclado o táctil, mandos con A para unirse, sin repetir personaje) y el botón EMPEZAR.
+- **HUD:** cara, nombre, vida con barra «fantasma» que baja despacio, estamina en pastillas, estados, y ronda, tiempo y enemigos.
+- **Carteles y transiciones** animados. Al terminar, el botón VOLVER (o Enter / A) lleva a la selección.
+- Etiquetas P1–P4 y barra de reanimación sobre los personajes.
+- Se mantienen los controles táctiles, los botones de esquina (DBG, sonido, ⚙), F1, M, P y el panel, que añade las carpetas *Gráficos 3D* y *Escenario*.
+
+### Rendimiento medido
+GPU integrada Intel UHD (portátil), escena de la ronda 1, coste completo por fotograma forzando a la GPU a terminar:
+
+| Resolución | Todo | Sin bloom | Sin bloom ni sombras |
+|---|---|---|---|
+| 1024×768 | 14,4 ms (antes de optimizar) | 7,6 ms | 5,6 ms |
+| 1536×1152 | 15,5 ms | 12,8 ms | 11,3 ms |
+
+- **Bloom:** costaba 13,5 ms con antialiasing por muestreo; ahora se calcula a media resolución y sin ese antialiasing en pantallas densas, y cuesta ~2–3 ms.
+- **Suelo exterior:** ya no se pinta debajo del mapa.
+- **Llamadas de dibujo:** unas 36 en la vista de partida.
+- **Calidad automática:** si el juego baja de ~48 fps, baja la resolución por pasos y luego apaga el bloom y las sombras.
+- **Sin medir:** falta medirlo en un móvil real.
+
+### Limitaciones
+- **Vista solo lateral:** las hojas solo tienen vista lateral, así que el personaje mira a izquierda o derecha (se voltea) aunque vaya hacia arriba o abajo.
+- **Filas que faltan:** no hay filas de rodar, recibir daño, caer ni morir, así que se simulan girando o tiñendo el sprite.
+- **Tamaño de los fotogramas:** miden unos 100–115 px de alto. Se ven bien a esta distancia, pero se emborronarían con una cámara mucho más cerca.
+- **Licencias:** el arte de referencia está generado con IA; hay que revisar sus licencias antes de publicarlo fuera del experimento.
+- **Botón especial:** el botón especial (L / Y) sigue sin efecto: se diseñará en la fase 2b.
+- **Franja de sombra:** se vio dos veces una franja oscura de sombra transitoria al mover la cámara de golpe. No se ha podido reproducir; hay que vigilarla.

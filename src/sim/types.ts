@@ -89,7 +89,7 @@ export type SimEvent =
   | { type: 'roll'; player: number }
   | { type: 'hit'; x: number; y: number; amount: number; heavy: boolean }
   | { type: 'kill'; x: number; y: number; kind: EnemyKind }
-  | { type: 'heroHit'; player: number; amount: number; status: 'bleed' | 'poison' | null }
+  | { type: 'heroHit'; player: number; enemy: number; amount: number; status: 'bleed' | 'poison' | null }
   | { type: 'down'; player: number }
   | { type: 'revive'; player: number; auto: boolean }
   | { type: 'dead'; player: number }

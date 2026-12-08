@@ -6,14 +6,16 @@ import { CONFIG, cloneConfig, type GameConfig } from '../config';
 const LABELS: Record<string, string> = {
   characters: 'Personajes', statScale: 'Escala 1-10 → números', combat: 'Combate', boxes: 'Cajas de colisión',
   enemies: 'Enemigos', enemyAI: 'IA y tope', status: 'Sangrado y veneno', rounds: 'Rondas y escalado',
-  downed: 'Caídas y reanimación', groupBonus: 'Bonos de grupo', camera: 'Cámara', world: 'Mundo',
+  downed: 'Caídas y reanimación', groupBonus: 'Bonos de grupo', camera: 'Cámara (atado de grupo)',
+  graphics: 'Gráficos 3D', mapGen: 'Escenario (próxima partida)', world: 'Mundo',
 };
 
 /** Claves que no se exponen (colores, textos). */
-const SKIP = new Set(['color', 'name', 'effect', 'width', 'height', 'flowCell']);
+const SKIP = new Set(['color', 'name', 'effect', 'width', 'height', 'flowCell', 'tile', 'tiles']);
 
 function stepFor(v: number): number {
   if (Number.isInteger(v) && Math.abs(v) >= 2) return 1;
+  if (Math.abs(v) < 0.1) return 0.001;
   if (Math.abs(v) < 1) return 0.01;
   return 0.05;
 }
@@ -22,7 +24,7 @@ function addObject(gui: GUI, obj: Record<string, unknown>): void {
   for (const [key, value] of Object.entries(obj)) {
     if (SKIP.has(key)) continue;
     if (typeof value === 'number') {
-      const max = value === 0 ? 10 : Math.abs(value) < 1 ? 1 : Math.max(10, Math.ceil(Math.abs(value) * 4));
+      const max = value === 0 ? 10 : Math.abs(value) < 0.1 ? 0.1 : Math.abs(value) < 1 ? 1 : Math.max(10, Math.ceil(Math.abs(value) * 4));
       gui.add(obj, key, 0, max, stepFor(value));
     } else if (typeof value === 'boolean') {
       gui.add(obj, key);
