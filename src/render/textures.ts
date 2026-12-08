@@ -4,9 +4,7 @@ import { CHARACTER_ORDER } from '../config/characters';
 import {
   enemyFrames, HERO_PALETTES, heroFrames, ROBOT, ROBOT_LEGS, SHIELD, WEAPONS, ZOMBIE, ZOMBIE_LEGS,
 } from './sprites';
-import { NEMTY_SHEET } from './nemtySheet.gen';
-
-export type SheetAnim = keyof typeof NEMTY_SHEET;
+import { SHEETS, type SheetMeta } from './sheets.gen';
 
 const BASE = `${import.meta.env.BASE_URL}assets/`;
 
@@ -19,21 +17,40 @@ export function loadImages(scene: Phaser.Scene): void {
     scene.load.image(`ficha-${id}`, `${BASE}ficha-${id}.png`);
     scene.load.image(`cara-${id}`, `${BASE}cara-${id}.png`);
   }
-  // Hoja de sprites de Nemty: una tira por animación (scripts/build-nemty.mjs).
-  for (const [anim, m] of Object.entries(NEMTY_SHEET)) {
-    scene.load.spritesheet(`nemty-${anim}`, `${BASE}nemty-${anim}.png`, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
+  // Hojas de sprites ilustradas: una tira por animación (scripts/build-sheets.mjs).
+  for (const [id, anims] of Object.entries(SHEETS)) {
+    for (const [anim, m] of Object.entries(anims)) {
+      scene.load.spritesheet(sheetKey(id, anim), `${BASE}sheets/${id}-${anim}.png`, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
+    }
   }
 }
 
-/** Personajes con hoja de sprites propia (sustituye al cuerpo y al arma procedurales). */
-export function hasSheet(scene: Phaser.Scene, char: string): boolean {
-  return char === 'nemty' && scene.textures.exists('nemty-idle');
+export const sheetKey = (id: string, anim: string): string => `sheet-${id}-${anim}`;
+
+/** Una hoja cargada: sus animaciones disponibles. Sustituye al sprite procedural del personaje o enemigo. */
+export class Sheet {
+  constructor(readonly id: string, private anims: Record<string, SheetMeta>) {}
+
+  has(anim: string): boolean {
+    return anim in this.anims;
+  }
+
+  frames(anim: string): number {
+    return this.anims[anim]?.frames ?? 1;
+  }
+
+  /** Pone el fotograma (en bucle si se pasa del final) con los pies en el origen. */
+  apply(img: Phaser.GameObjects.Image, anim: string, frame: number): void {
+    const m = this.anims[anim];
+    img.setTexture(sheetKey(this.id, anim), Math.max(0, frame) % m.frames).setOrigin(0.5, (m.frameHeight - 1) / m.frameHeight);
+  }
 }
 
-/** Datos de una animación de la hoja: fotogramas y origen vertical (los pies están en la penúltima fila). */
-export function sheetAnim(anim: SheetAnim): { frames: number; originY: number } {
-  const m = NEMTY_SHEET[anim];
-  return { frames: m.frames, originY: (m.frameHeight - 1) / m.frameHeight };
+/** Hoja de un personaje o enemigo, si existe y está cargada (necesita al menos andar). */
+export function sheetFor(scene: Phaser.Scene, id: string): Sheet | null {
+  const anims = SHEETS[id];
+  if (!anims || !anims.walk || !scene.textures.exists(sheetKey(id, 'walk'))) return null;
+  return new Sheet(id, anims);
 }
 
 function makeTexture(scene: Phaser.Scene, key: string, rows: string[], palette: Record<string, string>): void {

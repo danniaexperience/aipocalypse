@@ -13,7 +13,7 @@ Este archivo va en la carpeta raíz del juego. Claude Code lo lee al empezar cad
 
 ## Documentos de referencia
 - `docs/diseno-del-juego.md`: diseño completo del juego. Es la fuente de verdad.
-- `referencias/`: portada, fichas de selección, marco de selección y hoja de sprites de ejemplo. Se pixelan con `npm run assets` para la portada, la selección, el HUD y el sprite de Nemty.
+- `referencias/`: portada, fichas de selección, marco de selección y hoja de sprites de ejemplo. Se convierten con `npm run assets` para la portada, la selección y el HUD. Las hojas de sprites ilustradas van en `referencias/hojas/` (formato en `docs/instrucciones-hojas-nano-banana.md`).
 
 ## Tecnología
 - **Motor:** Phaser 4 con física Arcade (colisiones de caja). Antes de instalar, comprueba cuál es la última versión estable; si Phaser 4 no es estable, avisa y propón la alternativa.
@@ -23,7 +23,7 @@ Este archivo va en la carpeta raíz del juego. Claude Code lo lee al empezar cad
 - **Publicación:** sitio estático en GitHub Pages, con GitHub Actions.
 
 ## Reglas técnicas
-- **Resolución interna:** 480×270, con escalado entero y nítido (`pixelArt: true`, `roundPixels`). El resto se rellena con bandas, nunca se estira.
+- **Resolución:** lienzo de 960×540 con escalado entero y nítido (`pixelArt: true`, `roundPixels`). El resto se rellena con bandas, nunca se estira. La lógica y los diseños de pantalla siguen en unidades de 480×270: cada cámara amplía ×2 (`src/render/view.ts`) y las imágenes en alta definición se dibujan a escala 0,5.
 - **Pantalla:** horizontal, respetando las zonas seguras (`env(safe-area-inset-*)`).
 - **Mundo:** 1440×810 px, es decir, 3×3 pantallas.
 - **Profundidad:** la de cada objeto es la Y de sus pies.

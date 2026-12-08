@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "assets": "node scripts/build-assets.mjs && node scripts/build-nemty.mjs"
+    "assets": "node scripts/build-assets.mjs && node scripts/build-sheets.mjs"
   },
   "dependencies": {
     "lil-gui": "^0.21.0",

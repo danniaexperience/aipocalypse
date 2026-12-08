@@ -8,10 +8,11 @@ import { WorldRenderer } from '../render/worldRenderer';
 import { Simulation } from '../sim/simulation';
 import type { Phase } from '../sim/types';
 import { sfx } from '../audio/sfx';
+import { VIEW } from '../render/view';
 
 const STEP = 1 / 60;
-const VIEW_W = 480;
-const VIEW_H = 270;
+const VIEW_W = VIEW.w;
+const VIEW_H = VIEW.h;
 
 export interface GameData {
   chars: CharacterId[];
@@ -51,7 +52,7 @@ export class GameScene extends Phaser.Scene {
     cam.setRoundPixels(true);
     cam.setBackgroundColor('#000000');
     this.zoom = 1;
-    cam.setZoom(1);
+    cam.setZoom(VIEW.scale);
     this.updateCamera();
     app.input.touch.setVisible(true);
     this.scene.launch('hud', { sim: this.sim, isDebug: () => app.config.debug.showBoxes, touch: app.input.touch.enabled });
@@ -134,6 +135,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const sim = this.sim;
     if (sim.players.length === 1) {
+      if (cam.zoom !== VIEW.scale) cam.setZoom(VIEW.scale);
       cam.centerOn(Math.round(sim.players[0].x), Math.round(sim.players[0].y - 10));
       return;
     }
@@ -146,7 +148,7 @@ export class GameScene extends Phaser.Scene {
     // Histéresis para no alternar de zoom constantemente.
     if (this.zoom === 1 && spanX < c.zoom2MaxSpanX * 0.8 && spanY < c.zoom2MaxSpanY * 0.8) this.zoom = 2;
     else if (this.zoom === 2 && (spanX > c.zoom2MaxSpanX || spanY > c.zoom2MaxSpanY)) this.zoom = 1;
-    if (cam.zoom !== this.zoom) cam.setZoom(this.zoom);
+    if (cam.zoom !== this.zoom * VIEW.scale) cam.setZoom(this.zoom * VIEW.scale);
     cam.centerOn(Math.round(sim.groupCenter.x), Math.round(sim.groupCenter.y));
   }
 }

@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx';
 import { CHARACTER_ORDER, type CharacterId } from '../config/characters';
 import { PAD } from '../input/gamepad';
 import type { Slot } from '../input';
+import { HD, setupScreenCamera, TEXT_RES } from '../render/view';
 
 interface Seat {
   slot: Slot;
@@ -15,7 +16,7 @@ interface Seat {
   lastAxis: number;
 }
 
-const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' };
+const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: TEXT_RES };
 const CARD_W = 88;
 const CARD_H = 150;
 const CARD_Y = 22;
@@ -40,8 +41,9 @@ export class SelectScene extends Phaser.Scene {
     this.portraits = [];
     this.tags = [];
     app.input.touch.setVisible(false);
+    setupScreenCamera(this);
     this.cameras.main.fadeIn(250);
-    this.add.image(240, 135, 'portada-fondo').setAlpha(0.6);
+    this.add.image(240, 135, 'portada-fondo').setScale(HD).setAlpha(0.6);
     this.add.text(240, 4, 'ELIGE PERSONAJE', { ...FONT, fontSize: '16px', color: '#ffe080', stroke: '#000000', strokeThickness: 3 })
       .setOrigin(0.5, 0);
     this.g = this.add.graphics();
@@ -49,8 +51,8 @@ export class SelectScene extends Phaser.Scene {
     CHARACTER_ORDER.forEach((id, i) => {
       const c = app.config.characters[id];
       const x = this.cardX(i);
-      this.portraits.push(this.add.image(x + INNER.x, CARD_Y + INNER.y, `ficha-${id}`).setOrigin(0, 0));
-      this.add.image(x, CARD_Y, 'marco').setOrigin(0, 0);
+      this.portraits.push(this.add.image(x + INNER.x, CARD_Y + INNER.y, `ficha-${id}`).setOrigin(0, 0).setScale(HD));
+      this.add.image(x, CARD_Y, 'marco').setOrigin(0, 0).setScale(HD);
       this.add.text(x + CARD_W / 2, CARD_Y + CARD_H + 1, c.name.toUpperCase(), {
         ...FONT, color: '#ffe8b0', stroke: '#000000', strokeThickness: 2,
       }).setOrigin(0.5, 0);

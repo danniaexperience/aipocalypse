@@ -5,8 +5,9 @@ import { app } from '../app';
 import { sfx } from '../audio/sfx';
 import { PAD } from '../input/gamepad';
 import { createPixelTextures, loadImages } from '../render/textures';
+import { HD, setupScreenCamera, TEXT_RES } from '../render/view';
 
-const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' };
+const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: TEXT_RES };
 
 export class TitleScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Text;
@@ -17,6 +18,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   preload(): void {
+    setupScreenCamera(this);
     loadImages(this);
     const bar = this.add.rectangle(140, 135, 0, 4, 0xffe080).setOrigin(0, 0.5);
     this.load.on('progress', (v: number) => bar.setSize(200 * v, 4));
@@ -26,8 +28,8 @@ export class TitleScene extends Phaser.Scene {
     createPixelTextures(this);
     this.leaving = false;
     app.input.touch.setVisible(false);
-    this.add.image(240, 135, 'portada-fondo');
-    this.add.image(240, 135, 'portada');
+    this.add.image(240, 135, 'portada-fondo').setScale(HD);
+    this.add.image(240, 135, 'portada').setScale(HD);
     // Texto lateral, fuera de la portada.
     const side = { ...FONT, color: '#c8c0b0', align: 'center' as const };
     this.add.text(75, 120, 'Experimento n.º 2\nvideojuegos con\ntecnologías visuales', side).setOrigin(0.5);

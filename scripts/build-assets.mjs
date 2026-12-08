@@ -17,17 +17,20 @@ const FACES = [
   { x: 2254, y: 345 },
 ];
 
-// Tamaño de la ficha en el juego (px internos) y hueco interior del marco.
+// Las imágenes se generan al doble de las unidades lógicas (lienzo de 960×540) y el juego las dibuja a escala 0,5.
+const S = 2;
+
+// Tamaño de la ficha en el juego (unidades lógicas) y hueco interior del marco.
 export const CARD = { w: 88, h: 150, inner: { x: 10, y: 16, w: 68, h: 117 } };
 
 async function cover() {
   const src = 'referencias/portada-aipocalypse.jpg';
-  // Portada pixelada a la altura de la pantalla (180×270).
-  await sharp(src).resize(180, 270, { kernel: 'lanczos3' }).png().toFile(`${OUT}/portada.png`);
+  // Portada a la altura de la pantalla (180×270 lógicos).
+  await sharp(src).resize(180 * S, 270 * S, { kernel: 'lanczos3' }).png().toFile(`${OUT}/portada.png`);
   // Fondo para los lados: la misma portada ampliada, desenfocada y oscura.
   await sharp(src)
-    .resize(480, 270, { fit: 'cover', position: 'centre' })
-    .blur(6)
+    .resize(480 * S, 270 * S, { fit: 'cover', position: 'centre' })
+    .blur(6 * S)
     .modulate({ brightness: 0.35 })
     .png()
     .toFile(`${OUT}/portada-fondo.png`);
@@ -38,13 +41,13 @@ async function portraits() {
     // Cuerpo entero sin la placa de estadísticas inferior.
     await sharp(SELECT)
       .extract({ left: i * PANEL_W + 20, top: 40, width: PANEL_W - 40, height: 1150 })
-      .resize(CARD.inner.w, CARD.inner.h, { fit: 'cover', position: 'top', kernel: 'lanczos3' })
+      .resize(CARD.inner.w * S, CARD.inner.h * S, { fit: 'cover', position: 'top', kernel: 'lanczos3' })
       .png()
       .toFile(`${OUT}/ficha-${CHARS[i]}.png`);
     const f = FACES[i];
     await sharp(SELECT)
       .extract({ left: f.x - 80, top: f.y - 80, width: 160, height: 160 })
-      .resize(12, 12, { kernel: 'lanczos3' })
+      .resize(12 * S, 12 * S, { kernel: 'lanczos3' })
       .png()
       .toFile(`${OUT}/cara-${CHARS[i]}.png`);
   }
@@ -77,7 +80,7 @@ async function frame() {
     }
   }
   await sharp(data, { raw: { width: w, height: h, channels: 4 } })
-    .resize(CARD.w, CARD.h, { kernel: 'lanczos3' })
+    .resize(CARD.w * S, CARD.h * S, { kernel: 'lanczos3' })
     .png()
     .toFile(`${OUT}/marco.png`);
 }

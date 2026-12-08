@@ -7,16 +7,17 @@ import { diagonalsOpen } from '../sim/rules/rounds';
 import { heroSpeed } from '../sim/rules/stats';
 import type { Simulation } from '../sim/simulation';
 import type { Enemy, Player, SimEvent } from '../sim/types';
-import { hasSheet, sheetAnim, type SheetAnim, walkFrame } from './textures';
+import { type Sheet, sheetFor, walkFrame } from './textures';
+import { HD, TEXT_RES } from './view';
 
 /**
  * Reparto de los fotogramas de cada ataque de la hoja entre las fases de la simulación
- * (preparación, golpe activo y recuperación), para que el impacto dibujado coincida con la caja de ataque.
+ * (preparación y golpe activo; el resto es recuperación), para que el impacto dibujado coincida con la caja de ataque.
  */
-const SHEET_PHASES: Record<'attack1' | 'attack2' | 'special', [number, number, number]> = {
-  attack1: [2, 2, 2],
-  attack2: [2, 2, 2],
-  special: [4, 2, 2],
+const ATTACK_SPLIT: Record<string, [number, number]> = {
+  attack1: [1 / 3, 1 / 3],
+  attack2: [1 / 3, 1 / 3],
+  heavy: [1 / 2, 1 / 4],
 };
 
 const COLORS = {
@@ -36,8 +37,8 @@ interface PlayerView {
   shield: Phaser.GameObjects.Image | null;
   tag: Phaser.GameObjects.Text;
   side: number;
-  /** Usa la hoja de sprites en lugar del cuerpo y el arma procedurales. */
-  sheet: boolean;
+  /** Hoja de sprites ilustrada; si existe, sustituye al cuerpo y al arma procedurales. */
+  sheet: Sheet | null;
 }
 
 interface EnemyView {
@@ -45,6 +46,7 @@ interface EnemyView {
   shadow: Phaser.GameObjects.Ellipse;
   lastX: number;
   side: number;
+  kind: string;
 }
 
 
@@ -57,9 +59,11 @@ export class WorldRenderer {
   private gore: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private hitFx: Phaser.GameObjects.Particles.ParticleEmitter;
+  private enemySheets: Record<string, Sheet | null>;
 
   constructor(private scene: Phaser.Scene, private sim: Simulation) {
     const W = sim.cfg.world;
+    this.enemySheets = { slow: sheetFor(scene, 'slow'), medium: sheetFor(scene, 'medium') };
     const floor = scene.add.graphics().setDepth(-100);
     floor.fillStyle(COLORS.ground).fillRect(0, 0, W.width, W.height);
     floor.lineStyle(1, COLORS.grid, 1);
@@ -91,10 +95,10 @@ export class WorldRenderer {
         body: scene.add.image(0, 0, `hero-${p.char}-idle`).setOrigin(0.5, 1),
         weapon: scene.add.image(0, 0, `weapon-${p.char}`).setOrigin(0.5, 1),
         shield: p.char === 'mordaz' ? scene.add.image(0, 0, 'shield') : null,
-        tag: scene.add.text(0, 0, `P${p.id + 1}`, { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' })
-          .setOrigin(0.5, 1).setResolution(1),
+        tag: scene.add.text(0, 0, `P${p.id + 1}`, { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: TEXT_RES })
+          .setOrigin(0.5, 1),
         side: 1,
-        sheet: hasSheet(scene, p.char),
+        sheet: sheetFor(scene, p.char),
       });
     });
 
@@ -144,6 +148,7 @@ export class WorldRenderer {
         shadow: this.scene.add.ellipse(0, 0, 12, 4, COLORS.shadow, 0.3).setDepth(-10).setVisible(false),
         lastX: 0,
         side: 1,
+        kind: '',
       });
     }
     for (let i = 0; i < this.enemies.length; i++) this.drawEnemy(this.enemies[i], sim.enemies[i], t);
@@ -192,9 +197,18 @@ export class WorldRenderer {
     if (e.x - v.lastX > 0.05) v.side = 1;
     else if (e.x - v.lastX < -0.05) v.side = -1;
     v.lastX = e.x;
-    const fps = e.kind === 'slow' ? 5 : 11;
-    const frame = e.hitstun > 0 ? 'idle' : walkFrame(t + e.id * 0.37, fps);
-    v.body.setTexture(`${e.kind}-${frame}`);
+    const sheet = this.enemySheets[e.kind];
+    if (sheet) {
+      const anim = e.hitstun > 0 && sheet.has('hurt') ? 'hurt' : 'walk';
+      const fps = anim === 'hurt' ? 14 : e.kind === 'slow' ? 7 : 12;
+      sheet.apply(v.body, anim, Math.floor((t + e.id * 0.37) * fps));
+      if (v.kind !== e.kind) { v.body.setScale(HD); v.kind = e.kind; }
+    } else {
+      const fps = e.kind === 'slow' ? 5 : 11;
+      const frame = e.hitstun > 0 ? 'idle' : walkFrame(t + e.id * 0.37, fps);
+      v.body.setTexture(`${e.kind}-${frame}`).setOrigin(0.5, 1);
+      if (v.kind !== e.kind) { v.body.setScale(1); v.kind = e.kind; }
+    }
     v.body.setFlipX(v.side < 0);
     v.body.setPosition(x, y).setDepth(e.y);
     if (e.flash > 0) v.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -220,38 +234,50 @@ export class WorldRenderer {
     const side = v.side;
     v.body.setFlipX(side < 0);
 
+    const sheet = v.sheet;
+    v.body.setScale(sheet ? HD : 1);
+    const blink = p.iframes > 0 ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : 1;
+
     if (p.state === 'downed') {
-      // Tumbado y parpadeando.
-      this.setIdleTexture(v, p);
-      v.body.setOrigin(0.5, 0.5).setAngle(90 * side);
-      v.body.setPosition(x, y - 4).setDepth(y).setAlpha(0.6 + 0.3 * Math.sin(t * 6)).clearTint();
+      if (sheet?.has('downed')) {
+        // Animación de caer que se queda en el último fotograma (tumbado).
+        sheet.apply(v.body, 'downed', sheet.frames('downed') - 1);
+        v.body.setAngle(0).setPosition(x, y);
+      } else {
+        // Sin animación propia: el sprite de reposo, girado.
+        this.setIdleTexture(v, p);
+        v.body.setOrigin(0.5, 0.5).setAngle(90 * side).setPosition(x, y - 4);
+      }
+      v.body.setDepth(y).setAlpha(0.6 + 0.3 * Math.sin(t * 6)).clearTint();
       v.tag.setPosition(x, y - 14).setDepth(y + 1);
       return;
     }
 
-    const rolling = p.action === 'roll';
-    if (rolling) {
+    if (p.action === 'roll' && sheet?.has('roll')) {
+      const k = p.actionTime / cfg.combat.roll.duration;
+      sheet.apply(v.body, 'roll', Math.min(sheet.frames('roll') - 1, Math.floor(k * sheet.frames('roll'))));
+      v.body.setAngle(0).setPosition(x, y).setAlpha(1);
+    } else if (p.action === 'roll') {
       // Voltereta: el sprite gira sobre su centro.
       const k = p.actionTime / cfg.combat.roll.duration;
       this.setIdleTexture(v, p);
       v.body.setOrigin(0.5, 0.5).setAngle(k * 360 * side);
       v.body.setPosition(x, y - 9).setAlpha(0.85);
-    } else if (v.sheet) {
-      this.drawSheetBody(v, p, t);
-      v.body.setPosition(x, y).setAngle(0);
-      v.body.setAlpha(p.iframes > 0 ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : 1);
+    } else if (sheet) {
+      this.drawSheetBody(sheet, v, p, t);
+      v.body.setPosition(x, y).setAngle(0).setAlpha(blink);
     } else {
       const fps = 4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 16;
       const frame = p.moving ? walkFrame(t, fps) : 'idle';
       v.body.setTexture(`hero-${p.char}-${frame}`).setOrigin(0.5, 1).setAngle(0);
       v.body.setPosition(x, y);
       // Parpadeo mientras es invulnerable.
-      v.body.setAlpha(p.iframes > 0 ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : 1);
+      v.body.setAlpha(blink);
     }
     v.body.setDepth(y);
 
-    // Color: blanco al recibir daño, verde con veneno, rojo con sangrado.
-    if (p.hurtTimer > 0) v.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    // Color: blanco al recibir daño (si no hay animación propia), verde con veneno, rojo con sangrado.
+    if (p.hurtTimer > 0 && !sheet?.has('hurt')) v.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (p.status.poison > 0) v.body.setTint(0x9cff9c).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (p.status.bleed > 0) v.body.setTint(0xff9c9c).setTintMode(Phaser.TintModes.MULTIPLY);
     else v.body.clearTint();
@@ -270,37 +296,40 @@ export class WorldRenderer {
     v.weapon.setPosition(x + side * 5, y - 9).setAngle(ang * side).setFlipX(side < 0);
     v.weapon.setDepth(behind ? y - 0.5 : y + 0.5);
     if (v.shield) v.shield.setPosition(x - side * 5, y - 10).setDepth(behind ? y + 0.5 : y + 0.4);
-    v.tag.setPosition(x, y - (v.sheet ? 34 : 25)).setDepth(y + 1);
+    v.tag.setPosition(x, y - (sheet ? 34 : 25)).setDepth(y + 1);
   }
 
   private setIdleTexture(v: PlayerView, p: Player): void {
-    if (v.sheet) v.body.setTexture(`${p.char}-idle`, 0);
+    if (v.sheet) v.sheet.apply(v.body, 'idle', 0);
     else v.body.setTexture(`hero-${p.char}-idle`);
   }
 
   /** Fotograma de la hoja según la acción: ataques ligados al tiempo de la acción; reposo y andar en bucle. */
-  private drawSheetBody(v: PlayerView, p: Player, t: number): void {
+  private drawSheetBody(sheet: Sheet, v: PlayerView, p: Player, t: number): void {
     const cfg = this.sim.cfg;
-    let anim: SheetAnim;
-    let frame: number;
     if (p.action === 'attack' || p.action === 'heavy') {
       const a = p.action === 'heavy' ? cfg.combat.heavy : cfg.combat.attack;
-      const name = p.action === 'heavy' ? 'special' : p.comboStep === 2 ? 'attack2' : 'attack1';
-      const [nw, na, nr] = SHEET_PHASES[name];
+      let anim = p.action === 'heavy' ? 'heavy' : p.comboStep === 2 ? 'attack2' : 'attack1';
+      if (!sheet.has(anim)) anim = sheet.has('attack1') ? 'attack1' : 'idle';
+      const n = sheet.frames(anim);
+      const [fw, fa] = ATTACK_SPLIT[anim] ?? [1 / 3, 1 / 3];
+      const nw = Math.max(1, Math.round(n * fw));
+      const na = Math.max(1, Math.round(n * fa));
+      const nr = Math.max(1, n - nw - na);
       const at = p.actionTime;
+      let frame: number;
       if (at < a.windup) frame = Math.floor((at / a.windup) * nw);
       else if (at < a.windup + a.active) frame = nw + Math.floor(((at - a.windup) / a.active) * na);
       else frame = nw + na + Math.floor(Math.min(0.999, (at - a.windup - a.active) / a.recovery) * nr);
-      anim = name;
+      sheet.apply(v.body, anim, Math.min(n - 1, frame));
+    } else if (p.hurtTimer > 0 && sheet.has('hurt')) {
+      const n = sheet.frames('hurt');
+      sheet.apply(v.body, 'hurt', Math.min(n - 1, Math.floor((1 - p.hurtTimer / 0.15) * n)));
     } else if (p.moving) {
-      anim = 'walk';
-      frame = Math.floor(t * (4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 12));
+      sheet.apply(v.body, 'walk', Math.floor(t * (4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 12)));
     } else {
-      anim = 'idle';
-      frame = Math.floor(t * 7);
+      sheet.apply(v.body, 'idle', Math.floor(t * 7));
     }
-    const m = sheetAnim(anim);
-    v.body.setTexture(`${p.char}-${anim}`, frame % m.frames).setOrigin(0.5, m.originY);
   }
 
   private drawDebug(show: boolean): void {

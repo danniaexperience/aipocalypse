@@ -85,3 +85,29 @@ Prueba pedida: usar `referencias/nemty-hoja-sprites-ejemplo.png` para el sprite 
   - La hoja solo tiene vista lateral, así que mirando arriba o abajo se ve de lado.
   - No hay fotogramas propios de rodar, caer ni recibir daño.
   - Con 30 px, Nemty es más alto que el resto de héroes (24 px), aunque su caja de golpes sigue siendo de 14×20. Si se adopta este estilo, habrá que hacer hojas iguales para los demás y revisar las cajas.
+
+## Fase 2a.3 · Dibujo a 960×540 y hojas de sprites generales (8 de diciembre de 2026)
+
+Decisión del equipo: subir la definición para aprovechar las hojas ilustradas, y redibujar todos los personajes al estilo de Hades con Nano Banana.
+
+- **Resolución:** el lienzo pasa de 480×270 a **960×540**, con el mismo escalado entero y nítido. Para no tocar la jugabilidad, la simulación, el mundo (1440×810), las cajas, las velocidades y los diseños de pantalla siguen en unidades de 480×270. Cada cámara amplía ×2 (`src/render/view.ts`) y la cámara de grupo usa zoom 2 o 4. Se ha actualizado la regla de `CLAUDE.md`.
+- **Imágenes al doble:** la portada (360×540), el fondo (960×540), las fichas (136×234), el marco (176×300) y las caras del HUD (24×24) se generan al doble y se dibujan a escala 0,5. Los textos se dibujan a resolución 2 y se ven nítidos.
+- **Pipeline de hojas general:** `scripts/build-sheets.mjs` sustituye a `build-nemty.mjs`.
+  - **Fondo:** quita el croma magenta en toda la imagen, también en los huecos cerrados y en las mezclas rosadas de los efectos.
+  - **Recorte:** detecta las filas y los fotogramas solo.
+  - **Escala:** escala cada archivo para que la pose de reposo mida la altura fijada: Nemty 60 px, Mordaz 58, Codecs 54, Pippo 50, zombi 42 y robot 38 (en píxeles de lienzo).
+  - **Salida:** genera `src/render/sheets.gen.ts`.
+  - **Formato de entrada:** 3 imágenes por héroe (movimiento, ataques, especiales) y 1 por enemigo, descritas en `docs/instrucciones-hojas-nano-banana.md`.
+  - **Mientras no existan:** Nemty usa su hoja de ejemplo y el resto, los sprites procedurales.
+  - **Prueba:** comprobado con hojas de prueba sobre fondo magenta (montadas con la hoja de Nemty). El recorte y el escalado salen bien y los fotogramas se cuentan correctamente.
+- **Renderizador general:** cualquier héroe con hoja usa las siguientes animaciones:
+  - Reposo y andar.
+  - Golpe 1, golpe 2 y golpe fuerte, repartidos entre preparación, golpe activo y recuperación (un tercio cada fase en los golpes; mitad, cuarto y cuarto en el fuerte).
+  - Rodar, recibir daño y caer (si no hay fila de caer, se tumba el sprite de reposo).
+
+  Los enemigos con hoja usan andar y recibir daño. Las filas de especiales, ataque y muerte de enemigo se guardan para la fase 2b.
+- **Limitaciones:**
+  - En el modo de grupo con zoom 4, los sprites se amplían ×2 y se ven más gruesos.
+  - Las cajas de golpe (14×20) no han cambiado aunque los sprites ilustrados sean algo más altos. Se revisarán cuando lleguen las hojas definitivas.
+  - Pantallas con menos de 960×540 píxeles físicos (móviles de densidad 1, raros) se reducen sin escala entera.
+  - Rendimiento: el lienzo tiene 4 veces más píxeles. En escritorio va sobrado; falta medirlo en un móvil real.

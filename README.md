@@ -15,7 +15,7 @@ npm install
 npm run dev      # servidor local (también accesible desde el móvil en la misma red)
 npm test         # tests de la lógica pura (Vitest)
 npm run build    # compila a dist/
-npm run assets   # regenera las imágenes pixeladas de public/assets a partir de referencias/
+npm run assets   # regenera public/assets a partir de referencias/ (portada, fichas y hojas de sprites)
 ```
 
 ## Tecnología

@@ -1,8 +1,9 @@
 // HUD a 480×270 con su propia cámara (no le afecta el zoom del mundo).
 import * as Phaser from 'phaser';
 import type { Simulation } from '../sim/simulation';
+import { HD, setupScreenCamera, TEXT_RES } from '../render/view';
 
-const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' };
+const FONT = { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff', resolution: TEXT_RES };
 const PANEL_W = 76;
 
 export interface HudData {
@@ -39,10 +40,11 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
+    setupScreenCamera(this);
     this.g = this.add.graphics();
     this.sim.players.forEach((p, i) => {
       const x = 4 + i * (PANEL_W + 2);
-      this.add.image(x, 3, `cara-${p.char}`).setOrigin(0, 0);
+      this.add.image(x, 3, `cara-${p.char}`).setOrigin(0, 0).setScale(HD);
       this.names.push(this.add.text(x + 15, 2, this.sim.cfg.characters[p.char].name, FONT));
       this.states.push(this.add.text(x + 9, 21, '', { ...FONT, color: '#ff8080' }));
     });

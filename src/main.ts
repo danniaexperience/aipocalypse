@@ -1,4 +1,4 @@
-// Punto de entrada: crea el juego a 480×270 con escalado entero y nítido.
+// Punto de entrada: crea el juego (lienzo de 960×540, unidades lógicas de 480×270) con escalado entero y nítido.
 import * as Phaser from 'phaser';
 import { app, initApp } from './app';
 import { GameScene } from './scenes/GameScene';
@@ -7,10 +7,11 @@ import { TitleScene } from './scenes/TitleScene';
 import { sfx } from './audio/sfx';
 import { HudScene } from './ui/HudScene';
 import { SettingsPanel } from './ui/panel';
+import { VIEW } from './render/view';
 import './style.css';
 
-const BASE_W = 480;
-const BASE_H = 270;
+const BASE_W = VIEW.w * VIEW.scale;
+const BASE_H = VIEW.h * VIEW.scale;
 
 initApp();
 const panel = new SettingsPanel();
@@ -39,7 +40,9 @@ function fit(): void {
   const dpr = window.devicePixelRatio || 1;
   const w = host.clientWidth * dpr;
   const h = host.clientHeight * dpr;
-  const n = Math.max(1, Math.floor(Math.min(w / BASE_W, h / BASE_H)));
+  const ratio = Math.min(w / BASE_W, h / BASE_H);
+  // Pantallas con menos de 960×540 píxeles físicos (raras: móviles con densidad 1): se reduce sin entero.
+  const n = ratio >= 1 ? Math.floor(ratio) : ratio;
   game.scale.setZoom(n / dpr);
 }
 window.addEventListener('resize', fit);
