@@ -2,7 +2,8 @@
 // Cada instancia es un plano que mira a la cámara, apoyado en sus pies, con su fotograma del atlas.
 // Se descarta lo transparente en el sombreador, así el búfer de profundidad ordena solo (sin ordenar a mano).
 import * as THREE from 'three';
-import type { AtlasMeta } from './atlas.gen';
+import type { AnimMeta, AtlasMeta } from './atlas.gen';
+import { sheetRow } from './directions';
 
 export const MAX_LIGHTS = 6;
 
@@ -99,10 +100,13 @@ void main() {
 
 export interface SpriteInstance {
   x: number; y: number; z: number;
-  /** Fila (animación) y columna (fotograma) del atlas. */
+  /** Animación y fotograma del atlas. */
   anim: string;
   frame: number;
+  /** Volteo de las animaciones de una sola fila (vista lateral). */
   flip: boolean;
+  /** Octante hacia el que mira (ver directions.ts): elige la fila y el volteo de las animaciones con 5 direcciones. */
+  dir: number;
   rot: number;
   r: number; g: number; b: number;
   flash: number;
@@ -124,9 +128,8 @@ export class SpriteLayer {
   readonly material: THREE.ShaderMaterial;
   /** Silueta visible a través de los bloques (solo héroes). */
   readonly xray: THREE.InstancedMesh | null = null;
-  /** Tamaño de una celda en el mundo (casillas). */
-  readonly cellW: number;
-  readonly cellH: number;
+  /** Casillas por píxel de la hoja antigua: fija el tamaño del personaje en el mundo. */
+  private tilesPerPx: number;
 
   constructor(
     texture: THREE.Texture, readonly meta: AtlasMeta, readonly capacity: number, tilesPerPx: number,
@@ -180,13 +183,22 @@ export class SpriteLayer {
       x.renderOrder = 1;
       (this as { xray: THREE.InstancedMesh | null }).xray = x;
     }
-    this.cellW = meta.cellW * tilesPerPx;
-    this.cellH = meta.cellH * tilesPerPx;
+    this.tilesPerPx = tilesPerPx;
   }
 
   setScale(tilesPerPx: number): void {
-    (this as { cellW: number }).cellW = this.meta.cellW * tilesPerPx;
-    (this as { cellH: number }).cellH = this.meta.cellH * tilesPerPx;
+    this.tilesPerPx = tilesPerPx;
+  }
+
+  private animMeta(anim: string): AnimMeta {
+    const a = this.meta.anims;
+    return a[anim] ?? a.idle ?? Object.values(a)[0];
+  }
+
+  /** Alto de la celda de una animación en el mundo (casillas). */
+  height(anim: string): number {
+    const a = this.animMeta(anim);
+    return a.cellH * this.tilesPerPx * a.scale;
   }
 
   begin(): void {
@@ -200,15 +212,19 @@ export class SpriteLayer {
   push(s: SpriteInstance): void {
     if (this.count >= this.capacity) return;
     const i = this.count++;
-    const m = this.meta;
-    const a = m.anims[s.anim] ?? m.anims.idle ?? Object.values(m.anims)[0];
+    const a = this.animMeta(s.anim);
     const f = ((s.frame % a.frames) + a.frames) % a.frames;
+    let row = 0, flip = s.flip;
+    if (a.dirs === 5) ({ row, flip } = sheetRow(s.dir));
     // Medio texel hacia dentro para no sangrar a la celda vecina.
-    const W = m.cellW * m.cols, H = m.cellH * m.rows;
-    const u0 = (f * m.cellW + 0.5) / W, u1 = ((f + 1) * m.cellW - 0.5) / W;
-    const v1 = 1 - (a.row * m.cellH + 0.5) / H, v0 = 1 - ((a.row + 1) * m.cellH - 0.5) / H;
+    const W = this.meta.width, H = this.meta.height;
+    const px = a.x + f * a.cellW, py = a.y + row * a.cellH;
+    const u0 = (px + 0.5) / W, u1 = (px + a.cellW - 0.5) / W;
+    const v1 = 1 - (py + 0.5) / H, v0 = 1 - (py + a.cellH - 0.5) / H;
+    const k = this.tilesPerPx * a.scale * s.scale;
     this.pos.setXYZ(i, s.x, s.y, s.z);
-    this.size.setXYZW(i, (s.flip ? -1 : 1) * this.cellW * s.scale, this.cellH * s.scale, s.rot, s.lift);
+    // Se baja la celda lo que hay bajo los pies, para que estos toquen el suelo.
+    this.size.setXYZW(i, (flip ? -1 : 1) * a.cellW * k, a.cellH * k, s.rot, s.lift - a.foot * k);
     this.uvs.setXYZW(i, u0, v0, u1, v1);
     this.tint.setXYZW(i, s.r, s.g, s.b, s.flash);
     this.alpha.setX(i, s.alpha);
@@ -243,5 +259,5 @@ export class SpriteLayer {
 
 /** Instancia por defecto, para reutilizar sin crear objetos en cada fotograma. */
 export function blankInstance(): SpriteInstance {
-  return { x: 0, y: 0, z: 0, anim: 'idle', frame: 0, flip: false, rot: 0, r: 1, g: 1, b: 1, flash: 0, alpha: 1, scale: 1, lift: 0 };
+  return { x: 0, y: 0, z: 0, anim: 'idle', frame: 0, flip: false, dir: 2, rot: 0, r: 1, g: 1, b: 1, flash: 0, alpha: 1, scale: 1, lift: 0 };
 }

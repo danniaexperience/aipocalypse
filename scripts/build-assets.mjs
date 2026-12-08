@@ -8,11 +8,31 @@
 //    los huecos interiores (todo lo que no se alcanza desde el borde de la caja es figura).
 // 3. Se cortan los fotogramas por los huecos verticales entre figuras.
 // 4. Se alinean por los pies en un atlas por personaje (una fila por animación).
+//
+// Hojas nuevas (referencias/animaciones/<personaje>-<animación>.png, de Nano Banana): fondo magenta y
+// 5 filas de direcciones. Las corta scripts/sheet-cutter.mjs y SUSTITUYEN a la animación antigua del
+// mismo nombre. En el atlas, cada animación lleva su propia celda: las nuevas tienen más resolución.
 import sharp from 'sharp';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cutSheet } from './sheet-cutter.mjs';
 
 const OUT = 'public/assets';
 const REF = 'referencias';
+const NEW_DIR = `${REF}/animaciones`;
+
+/** Nombres de archivo de las hojas nuevas → identificadores del juego. */
+const FILE_CHARS = { nemty: 'nemty', pippo: 'pippo', codecs: 'codecs', mordaz: 'mordaz', zombi: 'slow', robot: 'medium' };
+const FILE_ANIMS = {
+  reposo: 'idle', andar: 'walk', golpe1: 'attack1', golpe2: 'attack2', fuerte: 'special',
+  esquiva: 'roll', dano: 'hurt', ataque: 'attack', habilidad: 'ability',
+};
+/** Fotogramas por fila de cada animación nueva (los de docs/prompts-nano-banana.md). */
+const HERO_FRAMES = { idle: 8, walk: 8, attack1: 6, attack2: 6, special: 8, roll: 6, hurt: 3 };
+const ENEMY_FRAMES = { idle: 6, walk: 8, attack: 6, ability: 6, hurt: 3 };
+/** Altura máxima de pie en las hojas nuevas (px): más grande se reduce; más pequeño se deja igual. */
+const TARGET_H = 200;
+/** Margen transparente alrededor de cada fotograma nuevo (px). */
+const PAD = 6;
 
 /** Cajas de las filas de animación (coordenadas de la imagen original de 1500×2000). */
 const X0 = 66, X1 = 1434;
@@ -215,32 +235,100 @@ function extractRow(img, { box: rawBox, label, expected, slots = 8 }) {
   return frames;
 }
 
+const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
+
+/** Hojas nuevas de referencias/animaciones/ de este personaje: [{ anim, file }]. */
+function newSheets(id) {
+  if (!existsSync(NEW_DIR)) return [];
+  const found = new Map();
+  for (const name of readdirSync(NEW_DIR)) {
+    const m = /^([a-z]+)-([a-z0-9]+)\.(png|jpe?g)$/i.exec(name);
+    if (!m || FILE_CHARS[m[1].toLowerCase()] !== id) continue;
+    const anim = FILE_ANIMS[m[2].toLowerCase()];
+    if (!anim) { console.warn(`  ${name}: animación desconocida`); continue; }
+    // Si hay PNG y JPG de la misma animación, gana el PNG.
+    if (!found.has(anim) || m[3].toLowerCase() === 'png') found.set(anim, `${NEW_DIR}/${name}`);
+  }
+  return [...found].map(([anim, file]) => ({ anim, file }));
+}
+
 async function buildAtlas(id) {
   const img = await load(SOURCES[id]);
-  const rows = SHEETS[id].map((r) => ({ anim: r.anim, frames: extractRow(img, r) }));
-  // Celda común: el mayor alcance a cada lado del ancla y la mayor altura.
-  let half = 0, cellH = 0, maxFrames = 0;
-  for (const r of rows) {
-    maxFrames = Math.max(maxFrames, r.frames.length);
-    for (const f of r.frames) { half = Math.max(half, f.ax, f.w - f.ax); cellH = Math.max(cellH, f.h); }
-  }
-  const cellW = Math.ceil(half) * 2 + 4;
-  cellH += 4;
+  const fresh = newSheets(id);
+  const replaced = new Set(fresh.map((s) => s.anim));
+  const oldRows = SHEETS[id].map((r) => ({ anim: r.anim, frames: extractRow(img, r) }));
+  // Altura de pie en la hoja antigua: fija la escala de las hojas nuevas para que el personaje mida lo mismo.
+  const oldStandH = median(oldRows.find((r) => r.anim === 'idle').frames.map((f) => f.h));
+  const kept = oldRows.filter((r) => !replaced.has(r.anim));
   const composites = [];
   const anims = {};
-  rows.forEach((r, ri) => {
-    anims[r.anim] = { row: ri, frames: r.frames.length };
-    r.frames.forEach((f, fi) => {
-      composites.push({
-        input: f.rgba, raw: { width: f.w, height: f.h, channels: 4 },
-        left: fi * cellW + Math.round(cellW / 2 - f.ax), top: ri * cellH + cellH - 2 - f.h,
+  let atlasW = 0, atlasH = 0;
+
+  // Bloque antiguo (vista lateral): celda común, una fila por animación.
+  if (kept.length) {
+    let half = 0, cellH = 0, maxFrames = 0;
+    for (const r of kept) {
+      maxFrames = Math.max(maxFrames, r.frames.length);
+      for (const f of r.frames) { half = Math.max(half, f.ax, f.w - f.ax); cellH = Math.max(cellH, f.h); }
+    }
+    const cellW = Math.ceil(half) * 2 + 4;
+    cellH += 4;
+    kept.forEach((r, ri) => {
+      anims[r.anim] = { x: 0, y: ri * cellH, cellW, cellH, foot: 2, frames: r.frames.length, dirs: 1, scale: 1 };
+      r.frames.forEach((f, fi) => {
+        composites.push({
+          input: f.rgba, raw: { width: f.w, height: f.h, channels: 4 },
+          left: fi * cellW + Math.round(cellW / 2 - f.ax), top: ri * cellH + cellH - 2 - f.h,
+        });
       });
     });
-  });
-  await sharp({ create: { width: cellW * maxFrames, height: cellH * rows.length, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    atlasW = cellW * maxFrames;
+    atlasH = cellH * kept.length;
+  }
+
+  // Bloques nuevos: 5 filas de direcciones por animación, cada una con su celda.
+  for (const { anim, file } of fresh) {
+    const frames = (id === 'slow' || id === 'medium' ? ENEMY_FRAMES : HERO_FRAMES)[anim];
+    const cut = await cutSheet(file, { rows: 5, frames });
+    for (const w of cut.warnings) console.warn(`  ${file}: ${w}`);
+    const k = Math.min(1, TARGET_H / cut.standH);
+    let left = 0, right = 0, up = 0, down = 0;
+    for (const row of cut.rows) for (const c of row) {
+      left = Math.max(left, c.ax - c.x0);
+      right = Math.max(right, c.x1 + 1 - c.ax);
+      up = Math.max(up, c.ground - c.y0);
+      down = Math.max(down, c.y1 + 1 - c.ground);
+    }
+    const half = Math.ceil(Math.max(left, right) * k);
+    const cellW = half * 2 + PAD * 2;
+    const footY = PAD + Math.ceil(up * k); // línea de los pies dentro de la celda
+    const cellH = footY + Math.ceil(down * k) + PAD;
+    const y0 = atlasH;
+    anims[anim] = { x: 0, y: y0, cellW, cellH, foot: cellH - footY, frames, dirs: 5, scale: +(oldStandH / (cut.standH * k)).toFixed(4) };
+    for (let ri = 0; ri < 5; ri++) {
+      for (let fi = 0; fi < frames; fi++) {
+        const c = cut.rows[ri][fi];
+        const w = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1;
+        const tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
+        let buf = await sharp(cut.rgba, { raw: { width: cut.W, height: cut.H, channels: 4 } })
+          .extract({ left: c.x0, top: c.y0, width: w, height: h }).raw().toBuffer();
+        if (k < 1) buf = await sharp(buf, { raw: { width: w, height: h, channels: 4 } }).resize(tw, th).raw().toBuffer();
+        composites.push({
+          input: buf, raw: { width: tw, height: th, channels: 4 },
+          left: fi * cellW + half + PAD - Math.round((c.ax - c.x0) * k),
+          top: y0 + ri * cellH + footY - Math.round((c.ground - c.y0) * k),
+        });
+      }
+    }
+    atlasW = Math.max(atlasW, cellW * frames);
+    atlasH += cellH * 5;
+    console.log(`  ${anim} (hoja nueva): de pie ${cut.standH} px → ${Math.round(cut.standH * k)} px · celda ${cellW}×${cellH} · ${frames} fotogramas × 5 direcciones`);
+  }
+
+  await sharp({ create: { width: atlasW, height: atlasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite(composites).png().toFile(`${OUT}/sprites/${id}.png`);
-  console.log(`${id}: celda ${cellW}×${cellH} · ${rows.map((r) => `${r.anim} ${r.frames.length}`).join(' · ')}`);
-  return { cellW, cellH, cols: maxFrames, rows: rows.length, anims };
+  console.log(`${id}: atlas ${atlasW}×${atlasH} · ${Object.entries(anims).map(([a, m]) => `${a} ${m.frames}${m.dirs > 1 ? '×5' : ''}`).join(' · ')}`);
+  return { width: atlasW, height: atlasH, anims };
 }
 
 async function ui() {
@@ -263,13 +351,26 @@ const atlas = {};
 for (const id of Object.keys(SHEETS)) atlas[id] = await buildAtlas(id);
 await ui();
 writeFileSync('src/render/atlas.gen.ts', `// Generado por scripts/build-assets.mjs. No editar a mano.
-// Atlas de animaciones por personaje y enemigo: celdas iguales, una fila por animación, pies abajo en el centro.
-export interface AtlasMeta {
+// Atlas de animaciones por personaje y enemigo. Cada animación ocupa un bloque de celdas iguales con
+// los pies abajo en el centro: una fila (vista lateral, dirs = 1) o cinco (dirs = 5: abajo, abajo-derecha,
+// derecha, arriba-derecha y arriba; las otras tres se dibujan volteadas).
+export interface AnimMeta {
+  /** Esquina del bloque en el atlas (px). */
+  x: number;
+  y: number;
   cellW: number;
   cellH: number;
-  cols: number;
-  rows: number;
-  anims: Record<string, { row: number; frames: number }>;
+  /** Píxeles desde el borde inferior de la celda hasta la línea de los pies. */
+  foot: number;
+  frames: number;
+  dirs: 1 | 5;
+  /** Tamaño de un píxel de esta animación respecto a uno de la hoja antigua (escala del personaje). */
+  scale: number;
+}
+export interface AtlasMeta {
+  width: number;
+  height: number;
+  anims: Record<string, AnimMeta>;
 }
 export const ATLAS: Record<string, AtlasMeta> = ${JSON.stringify(atlas, null, 2)};
 `);

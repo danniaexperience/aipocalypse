@@ -1,0 +1,147 @@
+// Recorte de las hojas de animación nuevas (Nano Banana): fondo magenta liso, una fila por dirección
+// y los fotogramas en rejilla. Ver docs/prompts-nano-banana.md.
+//
+// Pasos:
+// 1. Fondo fuera por tono: un píxel es fondo si el rojo y el azul superan con mucho al verde.
+//    Los bordes conservan un reborde rosado: se le quita (despill).
+// 2. Filas y columnas por los huecos vacíos: se proyecta la figura en vertical y en horizontal y se
+//    corta por los N-1 huecos más anchos. Así un dron u orbe que flota suelto se queda en su fotograma.
+// 3. Ancla de cada fotograma:
+//    - Vertical: la línea de los pies de la fila (mediana de los pies del cuerpo).
+//    - Horizontal: centro de los pies del cuerpo, ajustado a una recta a lo largo de la fila. Los
+//      fotogramas van equiespaciados, así que la recta quita el temblor de medir cada uno por separado.
+import sharp from 'sharp';
+
+/** Umbral de "magenta": min(r, b) - g. El fondo da ~245; la figura, 0 o menos. */
+const KEY = 90;
+/** Manchas sueltas menores que esto (px) son ruido de compresión. */
+const SPECK = 40;
+
+/** Divide un perfil (píxeles de figura por línea) en `n` tramos cortando por los n-1 huecos más anchos. */
+export function splitByGaps(profile, n) {
+  const runs = [];
+  let s = -1;
+  for (let i = 0; i <= profile.length; i++) {
+    const on = i < profile.length && profile[i] > 0;
+    if (on && s < 0) s = i;
+    if (!on && s >= 0) { runs.push([s, i - 1]); s = -1; }
+  }
+  if (runs.length < n) return { spans: null, found: runs.length, minGap: 0 };
+  const gaps = runs.slice(1).map((r, i) => ({ i, w: r[0] - runs[i][1] - 1 }));
+  const cut = gaps.sort((a, b) => b.w - a.w).slice(0, n - 1);
+  const minGap = cut.length ? Math.min(...cut.map((g) => g.w)) : Infinity;
+  const at = new Set(cut.map((g) => g.i));
+  const spans = [];
+  let start = runs[0][0];
+  for (let i = 0; i < runs.length - 1; i++) {
+    if (at.has(i)) { spans.push([start, runs[i][1]]); start = runs[i + 1][0]; }
+  }
+  spans.push([start, runs[runs.length - 1][1]]);
+  return { spans, found: runs.length, minGap };
+}
+
+/** Componentes conexas (4 vecinos) de la máscara dentro de un rectángulo. Devuelve listas de índices. */
+function components(mask, W, x0, y0, x1, y1) {
+  const seen = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1));
+  const cw = x1 - x0 + 1;
+  const out = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const li = (y - y0) * cw + (x - x0);
+    if (!mask[y * W + x] || seen[li]) continue;
+    const pix = [];
+    const stack = [[x, y]];
+    seen[li] = 1;
+    while (stack.length) {
+      const [cx, cy] = stack.pop();
+      pix.push(cy * W + cx);
+      for (const [nx, ny] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
+        if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+        const nl = (ny - y0) * cw + (nx - x0);
+        if (seen[nl] || !mask[ny * W + nx]) continue;
+        seen[nl] = 1;
+        stack.push([nx, ny]);
+      }
+    }
+    out.push(pix);
+  }
+  return out;
+}
+
+/** Recta por mínimos cuadrados (y = a + b·i), descartando una vez los puntos que se alejan más de `tol`. */
+function fitLine(values, tol = 8) {
+  const fit = (pts) => {
+    const n = pts.length;
+    if (n === 1) return { a: pts[0][1], b: 0 };
+    let si = 0, sv = 0, sii = 0, siv = 0;
+    for (const [i, v] of pts) { si += i; sv += v; sii += i * i; siv += i * v; }
+    const b = (n * siv - si * sv) / (n * sii - si * si);
+    return { a: (sv - b * si) / n, b };
+  };
+  let pts = values.map((v, i) => [i, v]);
+  let f = fit(pts);
+  const kept = pts.filter(([i, v]) => Math.abs(f.a + f.b * i - v) <= tol);
+  if (kept.length >= 2 && kept.length < pts.length) f = fit(kept);
+  return values.map((_, i) => f.a + f.b * i);
+}
+
+const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
+
+/**
+ * Corta una hoja: `rows` filas × `frames` fotogramas.
+ * Devuelve la imagen RGBA sin fondo y, por fila, los fotogramas con su rectángulo y su ancla.
+ */
+export async function cutSheet(file, { rows, frames }) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height;
+  const warnings = [];
+
+  // 1. Máscara y color sin reborde rosado.
+  const mask = new Uint8Array(W * H);
+  const rgba = Buffer.alloc(W * H * 4);
+  for (let i = 0; i < W * H; i++) {
+    let r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
+    const m = Math.min(r, b) - g;
+    if (m >= KEY) continue;
+    mask[i] = 1;
+    if (m > 0) { r -= m; b -= m; }
+    rgba[i * 4] = r; rgba[i * 4 + 1] = g; rgba[i * 4 + 2] = b; rgba[i * 4 + 3] = 255;
+  }
+  for (const pix of components(mask, W, 0, 0, W - 1, H - 1)) {
+    if (pix.length < SPECK) for (const i of pix) { mask[i] = 0; rgba[i * 4 + 3] = 0; }
+  }
+
+  // 2. Filas.
+  const rowProfile = new Uint32Array(H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) rowProfile[y] += mask[y * W + x];
+  const R = splitByGaps(rowProfile, rows);
+  if (!R.spans) throw new Error(`${file}: se esperaban ${rows} filas y hay ${R.found} bandas`);
+  if (R.minGap < 12) warnings.push(`hueco entre filas de solo ${R.minGap} px`);
+
+  const out = [];
+  let standH = 0;
+  R.spans.forEach(([y0, y1], ri) => {
+    const colProfile = new Uint32Array(W);
+    for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) colProfile[x] += mask[y * W + x];
+    const C = splitByGaps(colProfile, frames);
+    if (!C.spans) throw new Error(`${file}: fila ${ri + 1}: se esperaban ${frames} fotogramas y hay ${C.found} piezas`);
+    if (C.minGap < 8) warnings.push(`fila ${ri + 1}: hueco entre fotogramas de solo ${C.minGap} px`);
+    const cells = C.spans.map(([x0, x1]) => {
+      // Caja real de la figura y cuerpo (la pieza más grande: deja fuera el dron o el orbe).
+      let top = y1, bot = y0;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (mask[y * W + x]) { if (y < top) top = y; if (y > bot) bot = y; }
+      const body = components(mask, W, x0, top, x1, bot).sort((a, b) => b.length - a.length)[0];
+      let bTop = H, bBot = 0;
+      for (const i of body) { const y = (i / W) | 0; if (y < bTop) bTop = y; if (y > bBot) bBot = y; }
+      const footTop = bBot - Math.round((bBot - bTop) * 0.12);
+      let sx = 0, n = 0;
+      for (const i of body) if (((i / W) | 0) >= footTop) { sx += i % W; n++; }
+      return { x0, x1, y0: top, y1: bot, foot: sx / n, bodyBottom: bBot, bodyH: bBot - bTop + 1 };
+    });
+    const ground = median(cells.map((c) => c.bodyBottom));
+    const ax = fitLine(cells.map((c) => c.foot));
+    cells.forEach((c, i) => { c.ax = ax[i]; c.ground = ground; });
+    if (ri === 0) standH = median(cells.map((c) => c.bodyH));
+    out.push(cells);
+  });
+  return { rgba, W, H, rows: out, standH, warnings };
+}

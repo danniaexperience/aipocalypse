@@ -8,6 +8,7 @@ import type { Simulation } from '../sim/simulation';
 import type { Player, SimEvent } from '../sim/types';
 import { atlasTexture } from './assets';
 import { ATLAS } from './atlas.gen';
+import { octant, sideOctant } from './directions';
 import { ParticleSystem, Shockwaves } from './particles';
 import { blankInstance, SpriteLayer } from './spriteLayer';
 import type { Stage } from './stage';
@@ -223,11 +224,12 @@ export class EntityRenderer {
       if (p.fx > 0.1) this.heroFlip[p.id] = false;
       else if (p.fx < -0.1) this.heroFlip[p.id] = true;
       s.flip = this.heroFlip[p.id];
+      s.dir = octant(p.fx, p.fy);
       this.heroAnim(p, L, s);
       if (p.state !== 'dead') shadow(x, z, 1.25);
       // Silueta del héroe a través de los bloques: la dibuja la capa (xray).
       L.push(s);
-      this.placeOverlay(p, x, z, L.cellH);
+      this.placeOverlay(p, x, z, L.height('idle'));
       const ring = this.heroRings[p.id];
       const rmat = ring.material as THREE.MeshBasicMaterial;
       ring.visible = p.state !== 'dead';
@@ -278,7 +280,7 @@ export class EntityRenderer {
       const s = this.inst;
       const x = e.x / T, z = e.y / T;
       const stun = e.hitstun > 0 ? Math.sin(t * 90) * 0.04 : 0;
-      Object.assign(s, { x: x + stun, y: 0, z, anim: a.anim, frame: a.frame, flip: a.flip, rot: 0, r: 1, g: 1, b: 1, flash: e.flash > 0 ? 0.6 : 0, alpha: 1, scale: 1, lift: 0 });
+      Object.assign(s, { x: x + stun, y: 0, z, anim: a.anim, frame: a.frame, flip: a.flip, dir: sideOctant(a.flip), rot: 0, r: 1, g: 1, b: 1, flash: e.flash > 0 ? 0.6 : 0, alpha: 1, scale: 1, lift: 0 });
       L.push(s);
       shadow(x, z, 1.15);
     }
@@ -292,7 +294,7 @@ export class EntityRenderer {
       const fall = Math.min(1, g.t / 0.3);
       const s = this.inst;
       Object.assign(s, {
-        x: g.x, y: -Math.max(0, g.t - 0.3) * 1.6, z: g.z, anim: g.anim, frame: g.frame, flip: g.flip,
+        x: g.x, y: -Math.max(0, g.t - 0.3) * 1.6, z: g.z, anim: g.anim, frame: g.frame, flip: g.flip, dir: sideOctant(g.flip),
         rot: (g.flip ? -1 : 1) * fall * 1.35, r: 0.75, g: 0.55, b: 0.55, flash: g.t < 0.07 ? 1 : 0, alpha: 1 - k * k, scale: 1, lift: 0,
       });
       this.layers.get(g.kind)!.push(s);
@@ -324,8 +326,9 @@ export class EntityRenderer {
     // Tumbado: la figura gira 90° (la cabeza hacia atrás) y se baja hasta apoyarse en el suelo.
     if (p.state === 'dead' || p.state === 'downed') {
       s.anim = 'idle'; s.frame = 0;
+      s.dir = sideOctant(s.flip);
       s.rot = s.flip ? -Math.PI / 2 : Math.PI / 2;
-      s.lift = -(L.cellH * 0.5 - 0.45);
+      s.lift = -(L.height('idle') * 0.5 - 0.45);
       if (p.state === 'dead') {
         s.r = s.g = s.b = 0.5;
         s.alpha = 0.55;

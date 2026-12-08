@@ -225,3 +225,55 @@ GPU integrada Intel UHD (portátil), escena de la ronda 1, coste completo por fo
 - **Licencias:** el arte de referencia está generado con IA; hay que revisar sus licencias antes de publicarlo fuera del experimento.
 - **Botón especial:** el botón especial (L / Y) sigue sin efecto: se diseñará en la fase 2b.
 - **Franja de sombra:** se vio dos veces una franja oscura de sombra transitoria al mover la cámara de golpe. No se ha podido reproducir; hay que vigilarla.
+
+## Fase 2a.5 · Primera hoja de Nano Banana y 8 direcciones (8 de diciembre de 2026)
+
+Prueba de la primera hoja nueva, `referencias/animaciones/nemty-reposo.png`: 5 filas de direcciones × 8 fotogramas sobre magenta, pedida con `docs/prompts-nano-banana.md`. Sustituye al reposo antiguo de Nemty; el resto de animaciones siguen siendo las de la hoja maestra (vista lateral).
+
+### Revisión de la hoja
+
+| Requisito | Resultado |
+|---|---|
+| Fondo magenta liso | Sí: media `rgb(251,3,249)` |
+| 5 filas × 8 fotogramas, sin texto ni estelas | Sí |
+| Pies a la misma altura en la fila | Exacto |
+| Hueco entre fotogramas (≥ 1/4 del ancho) | 60–90 px: sí |
+| Hueco entre filas (≥ 1/3 de la altura) | **24–37 px**: se puede cortar, pero en los golpes el arma cruzaría de fila |
+| Altura de pie (≥ 300 px) | **187 px** en la copia recibida (2000×1125, JPG del chat) |
+| Fila «derecha» de perfil | **No**: sale de 3/4, casi igual que abajo-derecha |
+
+El documento de prompts se corrigió con lo que faltaba: perfil puro en la fila 3, hueco entre filas y margen con el borde, regla para el dron y el orbe flotantes, y el aspecto real de Codecs (vendas, teclado en el muslo, orbe) y del robot (sierra dentada).
+
+### Recorte de las hojas nuevas (`scripts/sheet-cutter.mjs`)
+`npm run assets` busca `referencias/animaciones/<personaje>-<animación>.png` y la corta así:
+1. **Fondo fuera por tono:** es fondo si `min(r, b) − g ≥ 90`. Al resto se le resta ese exceso de rojo y azul, así no queda reborde rosa. Las manchas de menos de 40 px se tiran (ruido del JPG).
+2. **Filas y fotogramas por los huecos vacíos:** se proyecta la figura y se corta por los N−1 huecos más anchos. El dron de Nemty, aunque flota suelto, se queda con su fotograma. Avisa si un hueco entre filas mide menos de 12 px o uno entre fotogramas menos de 8 px.
+3. **Ancla:** los pies de la fila (mediana del borde inferior del cuerpo, que es la pieza más grande) y, en horizontal, el centro de los pies ajustado a una recta a lo largo de la fila. Como los fotogramas van equiespaciados, la recta quita el temblor de medir cada uno por separado.
+4. **Escala:** si la figura de pie mide más de 200 px se reduce a 200; si mide menos se deja igual.
+
+| Valor | Por defecto |
+|---|---|
+| Umbral de magenta (`KEY`) | 90 |
+| Mancha mínima (`SPECK`) | 40 px |
+| Altura máxima de pie (`TARGET_H`) | 200 px |
+| Margen por fotograma (`PAD`) | 6 px |
+
+Nombres de archivo: `nemty`, `pippo`, `codecs`, `mordaz`, `zombi`, `robot` y `reposo`, `andar`, `golpe1`, `golpe2`, `fuerte`, `esquiva`, `dano`, `ataque`, `habilidad`. Si hay PNG y JPG de la misma animación, gana el PNG.
+
+### Atlas y dibujo
+- **Cada animación lleva su propia celda** en el atlas (`AnimMeta`: posición, tamaño de celda, pies, fotogramas, direcciones y escala). Así conviven en un mismo atlas las filas antiguas (172×106 en Nemty) y las nuevas (236×208).
+- **Escala de las nuevas:** se ajusta para que el personaje mida en el mundo lo mismo que con la hoja antigua (Nemty: 0,5027 respecto a `heroScale`).
+- **Direcciones** (`src/render/directions.ts`, con tests): el octante sale de hacia dónde mira el personaje. Abajo, abajo-derecha, derecha, arriba-derecha y arriba usan su fila; las tres de la izquierda, la de la derecha volteada. Las figuras tumbadas y los enemigos usan la fila de perfil.
+- **Pies en el suelo:** la celda se baja lo que queda bajo los pies (`foot`).
+
+### Comprobado
+- Las 8 direcciones a 1920×1080 (`docs/capturas/nemty-8-direcciones.png`): Nemty mide unos 150 px de alto y se ve más nítido que con la hoja antigua.
+- El tamaño encaja con las animaciones antiguas al pasar de reposo a andar.
+- Móvil 844×390: funciona. A densidad ×1 se reduce unas 3,5 veces y se nota algo de grano.
+- `tsc`, los 43 tests (4 nuevos de direcciones) y `vite build` pasan.
+
+### Pendiente
+- **Hoja original:** la de `referencias/animaciones/` es la copia JPG del chat pasada a PNG. Hay que sustituirla por el PNG original de Gemini.
+- **Repetir la hoja:** con la fila «derecha» de perfil, más hueco entre filas y más resolución.
+- **Mezcla de vistas:** mientras falten `andar` y los golpes, Nemty pasa de la vista nueva (quieto) a la lateral antigua (moviéndose).
+- **Móvil:** el atlas de Nemty pasa a 1888×1464 (unos 11 MB en memoria de vídeo). Con todas las hojas hará falta comprimir (KTX2) y mipmaps con margen entre celdas, que también quitarían el grano.

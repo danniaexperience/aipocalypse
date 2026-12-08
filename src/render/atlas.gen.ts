@@ -1,170 +1,339 @@
 // Generado por scripts/build-assets.mjs. No editar a mano.
-// Atlas de animaciones por personaje y enemigo: celdas iguales, una fila por animación, pies abajo en el centro.
-export interface AtlasMeta {
+// Atlas de animaciones por personaje y enemigo. Cada animación ocupa un bloque de celdas iguales con
+// los pies abajo en el centro: una fila (vista lateral, dirs = 1) o cinco (dirs = 5: abajo, abajo-derecha,
+// derecha, arriba-derecha y arriba; las otras tres se dibujan volteadas).
+export interface AnimMeta {
+  /** Esquina del bloque en el atlas (px). */
+  x: number;
+  y: number;
   cellW: number;
   cellH: number;
-  cols: number;
-  rows: number;
-  anims: Record<string, { row: number; frames: number }>;
+  /** Píxeles desde el borde inferior de la celda hasta la línea de los pies. */
+  foot: number;
+  frames: number;
+  dirs: 1 | 5;
+  /** Tamaño de un píxel de esta animación respecto a uno de la hoja antigua (escala del personaje). */
+  scale: number;
+}
+export interface AtlasMeta {
+  width: number;
+  height: number;
+  anims: Record<string, AnimMeta>;
 }
 export const ATLAS: Record<string, AtlasMeta> = {
   "nemty": {
-    "cellW": 172,
-    "cellH": 106,
-    "cols": 8,
-    "rows": 5,
+    "width": 1888,
+    "height": 1464,
     "anims": {
-      "idle": {
-        "row": 0,
-        "frames": 8
-      },
       "walk": {
-        "row": 1,
-        "frames": 8
+        "x": 0,
+        "y": 0,
+        "cellW": 172,
+        "cellH": 106,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       },
       "attack1": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 106,
+        "cellW": 172,
+        "cellH": 106,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack2": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 212,
+        "cellW": 172,
+        "cellH": 106,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "special": {
-        "row": 4,
-        "frames": 8
+        "x": 0,
+        "y": 318,
+        "cellW": 172,
+        "cellH": 106,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
+      },
+      "idle": {
+        "x": 0,
+        "y": 424,
+        "cellW": 236,
+        "cellH": 208,
+        "foot": 8,
+        "frames": 8,
+        "dirs": 5,
+        "scale": 0.5027
       }
     }
   },
   "pippo": {
-    "cellW": 234,
-    "cellH": 112,
-    "cols": 8,
-    "rows": 5,
+    "width": 1872,
+    "height": 560,
     "anims": {
       "idle": {
-        "row": 0,
-        "frames": 8
+        "x": 0,
+        "y": 0,
+        "cellW": 234,
+        "cellH": 112,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       },
       "walk": {
-        "row": 1,
-        "frames": 8
+        "x": 0,
+        "y": 112,
+        "cellW": 234,
+        "cellH": 112,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       },
       "attack1": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 224,
+        "cellW": 234,
+        "cellH": 112,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack2": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 336,
+        "cellW": 234,
+        "cellH": 112,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "special": {
-        "row": 4,
-        "frames": 8
+        "x": 0,
+        "y": 448,
+        "cellW": 234,
+        "cellH": 112,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       }
     }
   },
   "codecs": {
-    "cellW": 226,
-    "cellH": 115,
-    "cols": 8,
-    "rows": 5,
+    "width": 1808,
+    "height": 575,
     "anims": {
       "idle": {
-        "row": 0,
-        "frames": 8
+        "x": 0,
+        "y": 0,
+        "cellW": 226,
+        "cellH": 115,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       },
       "walk": {
-        "row": 1,
-        "frames": 8
+        "x": 0,
+        "y": 115,
+        "cellW": 226,
+        "cellH": 115,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       },
       "attack1": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 230,
+        "cellW": 226,
+        "cellH": 115,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack2": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 345,
+        "cellW": 226,
+        "cellH": 115,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "special": {
-        "row": 4,
-        "frames": 8
+        "x": 0,
+        "y": 460,
+        "cellW": 226,
+        "cellH": 115,
+        "foot": 2,
+        "frames": 8,
+        "dirs": 1,
+        "scale": 1
       }
     }
   },
   "mordaz": {
-    "cellW": 226,
-    "cellH": 110,
-    "cols": 7,
-    "rows": 5,
+    "width": 1582,
+    "height": 550,
     "anims": {
       "idle": {
-        "row": 0,
-        "frames": 7
+        "x": 0,
+        "y": 0,
+        "cellW": 226,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 7,
+        "dirs": 1,
+        "scale": 1
       },
       "walk": {
-        "row": 1,
-        "frames": 7
+        "x": 0,
+        "y": 110,
+        "cellW": 226,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 7,
+        "dirs": 1,
+        "scale": 1
       },
       "attack1": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 220,
+        "cellW": 226,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack2": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 330,
+        "cellW": 226,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "special": {
-        "row": 4,
-        "frames": 7
+        "x": 0,
+        "y": 440,
+        "cellW": 226,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 7,
+        "dirs": 1,
+        "scale": 1
       }
     }
   },
   "slow": {
-    "cellW": 146,
-    "cellH": 114,
-    "cols": 6,
-    "rows": 4,
+    "width": 876,
+    "height": 456,
     "anims": {
       "idle": {
-        "row": 0,
-        "frames": 6
+        "x": 0,
+        "y": 0,
+        "cellW": 146,
+        "cellH": 114,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "walk": {
-        "row": 1,
-        "frames": 6
+        "x": 0,
+        "y": 114,
+        "cellW": 146,
+        "cellH": 114,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 228,
+        "cellW": 146,
+        "cellH": 114,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "ability": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 342,
+        "cellW": 146,
+        "cellH": 114,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       }
     }
   },
   "medium": {
-    "cellW": 150,
-    "cellH": 110,
-    "cols": 6,
-    "rows": 4,
+    "width": 900,
+    "height": 440,
     "anims": {
       "idle": {
-        "row": 0,
-        "frames": 6
+        "x": 0,
+        "y": 0,
+        "cellW": 150,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "walk": {
-        "row": 1,
-        "frames": 6
+        "x": 0,
+        "y": 110,
+        "cellW": 150,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "attack": {
-        "row": 2,
-        "frames": 6
+        "x": 0,
+        "y": 220,
+        "cellW": 150,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       },
       "ability": {
-        "row": 3,
-        "frames": 6
+        "x": 0,
+        "y": 330,
+        "cellW": 150,
+        "cellH": 110,
+        "foot": 2,
+        "frames": 6,
+        "dirs": 1,
+        "scale": 1
       }
     }
   }
