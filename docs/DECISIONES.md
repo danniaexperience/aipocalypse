@@ -73,3 +73,15 @@ Por petición del equipo, se adelanta parte del arte al blocking.
 - **Anillo del personaje:** bajo los pies de cada héroe, de su color, para encontrarlo dentro de la horda. La separación entre enemigos sube de 11 a 13 px.
 - **Sonidos:** sintetizados con Web Audio en `src/audio/sfx.ts`, sin archivos ni licencias: golpe al aire, impacto, golpe fuerte, muerte de zombi y de robot, daño al héroe, veneno, sangrado, rodar, caer, levantarse, inicio y fin de ronda, victoria, derrota, menús y gemidos de zombi de fondo (más frecuentes cuantos más zombis hay). Botón 🔊 en la esquina y tecla M para silenciar; la preferencia se guarda en el navegador.
 - **Pruebas en desarrollo:** `vite.config.ts` añade, solo en `npm run dev`, un `POST /__snap` que guarda una foto exacta del lienzo de 480×270 en `screenshots-tmp/` (ignorada por git).
+
+## Fase 2a.2 · Nemty con su hoja de sprites (8 de diciembre de 2026)
+
+Prueba pedida: usar `referencias/nemty-hoja-sprites-ejemplo.png` para el sprite de Nemty en partida.
+
+- **Corrección de la fase 2a.1:** la hoja **sí tiene fondo transparente**; el gris era solo el visor. Se puede recortar limpia.
+- **Extracción:** `scripts/build-nemty.mjs` (incluido en `npm run assets`) separa cada fila en fotogramas por los huecos transparentes (8 quieto, 8 andar, 6 ataque 1, 6 ataque 2 y 8 especial). Los reduce todos con la misma escala, de modo que Nemty quieto mide **30 px**. Los alinea por los pies (centro de las piernas) y deja el alfa binario para tener bordes nítidos. El resultado es una tira por animación en `public/assets/nemty-*.png` y los tamaños en `src/render/nemtySheet.gen.ts`.
+- **En partida:** Nemty usa la hoja en lugar del cuerpo y el martillo procedurales. Quieto va a 7 fps; andar va según su velocidad (unos 10 fps). El golpe 1 usa *Attack 1*, el golpe 2 del combo usa *Attack 2* y el **golpe fuerte usa la fila *Special*** (Hydraulic Smash). Los fotogramas de cada ataque se reparten entre las fases de la simulación (preparación / activo / recuperación: 2/2/2 en los ataques y 4/2/2 en el especial), así que el impacto dibujado coincide con la caja de ataque. Se mantienen la voltereta, el tumbado al caer, los tintes de daño y estado, el volteo al mirar a la izquierda y el anillo de color.
+- **Limitaciones:**
+  - La hoja solo tiene vista lateral, así que mirando arriba o abajo se ve de lado.
+  - No hay fotogramas propios de rodar, caer ni recibir daño.
+  - Con 30 px, Nemty es más alto que el resto de héroes (24 px), aunque su caja de golpes sigue siendo de 14×20. Si se adopta este estilo, habrá que hacer hojas iguales para los demás y revisar las cajas.

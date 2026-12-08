@@ -7,7 +7,17 @@ import { diagonalsOpen } from '../sim/rules/rounds';
 import { heroSpeed } from '../sim/rules/stats';
 import type { Simulation } from '../sim/simulation';
 import type { Enemy, Player, SimEvent } from '../sim/types';
-import { walkFrame } from './textures';
+import { hasSheet, sheetAnim, type SheetAnim, walkFrame } from './textures';
+
+/**
+ * Reparto de los fotogramas de cada ataque de la hoja entre las fases de la simulación
+ * (preparación, golpe activo y recuperación), para que el impacto dibujado coincida con la caja de ataque.
+ */
+const SHEET_PHASES: Record<'attack1' | 'attack2' | 'special', [number, number, number]> = {
+  attack1: [2, 2, 2],
+  attack2: [2, 2, 2],
+  special: [4, 2, 2],
+};
 
 const COLORS = {
   ground: 0x22252b,
@@ -26,6 +36,8 @@ interface PlayerView {
   shield: Phaser.GameObjects.Image | null;
   tag: Phaser.GameObjects.Text;
   side: number;
+  /** Usa la hoja de sprites en lugar del cuerpo y el arma procedurales. */
+  sheet: boolean;
 }
 
 interface EnemyView {
@@ -82,6 +94,7 @@ export class WorldRenderer {
         tag: scene.add.text(0, 0, `P${p.id + 1}`, { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' })
           .setOrigin(0.5, 1).setResolution(1),
         side: 1,
+        sheet: hasSheet(scene, p.char),
       });
     });
 
@@ -194,7 +207,7 @@ export class WorldRenderer {
     v.body.setVisible(visible);
     v.shadow.setVisible(visible);
     v.tag.setVisible(visible && this.sim.players.length > 1);
-    const armed = visible && p.state === 'alive' && p.action !== 'roll';
+    const armed = visible && p.state === 'alive' && p.action !== 'roll' && !v.sheet;
     v.weapon.setVisible(armed);
     v.shield?.setVisible(armed);
     if (!visible) return;
@@ -209,7 +222,8 @@ export class WorldRenderer {
 
     if (p.state === 'downed') {
       // Tumbado y parpadeando.
-      v.body.setTexture(`hero-${p.char}-idle`).setOrigin(0.5, 0.5).setAngle(90 * side);
+      this.setIdleTexture(v, p);
+      v.body.setOrigin(0.5, 0.5).setAngle(90 * side);
       v.body.setPosition(x, y - 4).setDepth(y).setAlpha(0.6 + 0.3 * Math.sin(t * 6)).clearTint();
       v.tag.setPosition(x, y - 14).setDepth(y + 1);
       return;
@@ -219,8 +233,13 @@ export class WorldRenderer {
     if (rolling) {
       // Voltereta: el sprite gira sobre su centro.
       const k = p.actionTime / cfg.combat.roll.duration;
-      v.body.setTexture(`hero-${p.char}-idle`).setOrigin(0.5, 0.5).setAngle(k * 360 * side);
+      this.setIdleTexture(v, p);
+      v.body.setOrigin(0.5, 0.5).setAngle(k * 360 * side);
       v.body.setPosition(x, y - 9).setAlpha(0.85);
+    } else if (v.sheet) {
+      this.drawSheetBody(v, p, t);
+      v.body.setPosition(x, y).setAngle(0);
+      v.body.setAlpha(p.iframes > 0 ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : 1);
     } else {
       const fps = 4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 16;
       const frame = p.moving ? walkFrame(t, fps) : 'idle';
@@ -251,7 +270,37 @@ export class WorldRenderer {
     v.weapon.setPosition(x + side * 5, y - 9).setAngle(ang * side).setFlipX(side < 0);
     v.weapon.setDepth(behind ? y - 0.5 : y + 0.5);
     if (v.shield) v.shield.setPosition(x - side * 5, y - 10).setDepth(behind ? y + 0.5 : y + 0.4);
-    v.tag.setPosition(x, y - 25).setDepth(y + 1);
+    v.tag.setPosition(x, y - (v.sheet ? 34 : 25)).setDepth(y + 1);
+  }
+
+  private setIdleTexture(v: PlayerView, p: Player): void {
+    if (v.sheet) v.body.setTexture(`${p.char}-idle`, 0);
+    else v.body.setTexture(`hero-${p.char}-idle`);
+  }
+
+  /** Fotograma de la hoja según la acción: ataques ligados al tiempo de la acción; reposo y andar en bucle. */
+  private drawSheetBody(v: PlayerView, p: Player, t: number): void {
+    const cfg = this.sim.cfg;
+    let anim: SheetAnim;
+    let frame: number;
+    if (p.action === 'attack' || p.action === 'heavy') {
+      const a = p.action === 'heavy' ? cfg.combat.heavy : cfg.combat.attack;
+      const name = p.action === 'heavy' ? 'special' : p.comboStep === 2 ? 'attack2' : 'attack1';
+      const [nw, na, nr] = SHEET_PHASES[name];
+      const at = p.actionTime;
+      if (at < a.windup) frame = Math.floor((at / a.windup) * nw);
+      else if (at < a.windup + a.active) frame = nw + Math.floor(((at - a.windup) / a.active) * na);
+      else frame = nw + na + Math.floor(Math.min(0.999, (at - a.windup - a.active) / a.recovery) * nr);
+      anim = name;
+    } else if (p.moving) {
+      anim = 'walk';
+      frame = Math.floor(t * (4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 12));
+    } else {
+      anim = 'idle';
+      frame = Math.floor(t * 7);
+    }
+    const m = sheetAnim(anim);
+    v.body.setTexture(`${p.char}-${anim}`, frame % m.frames).setOrigin(0.5, m.originY);
   }
 
   private drawDebug(show: boolean): void {

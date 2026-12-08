@@ -13,7 +13,7 @@ Este archivo va en la carpeta raíz del juego. Claude Code lo lee al empezar cad
 
 ## Documentos de referencia
 - `docs/diseno-del-juego.md`: diseño completo del juego. Es la fuente de verdad.
-- `referencias/`: portada, fichas de selección, marco de selección y hoja de sprites de ejemplo. **En el blocking no se usan.**
+- `referencias/`: portada, fichas de selección, marco de selección y hoja de sprites de ejemplo. Se pixelan con `npm run assets` para la portada, la selección, el HUD y el sprite de Nemty.
 
 ## Tecnología
 - **Motor:** Phaser 4 con física Arcade (colisiones de caja). Antes de instalar, comprueba cuál es la última versión estable; si Phaser 4 no es estable, avisa y propón la alternativa.

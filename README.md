@@ -34,5 +34,5 @@ src/
   ui/       HUD y panel de ajustes
 tests/      tests de Vitest
 docs/       diseño y decisiones
-referencias/ arte de referencia (no se usa en el blocking)
+referencias/ arte de referencia (fuente de public/assets, ver npm run assets)
 ```
