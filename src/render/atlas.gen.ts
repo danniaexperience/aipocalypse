@@ -22,34 +22,14 @@ export interface AtlasMeta {
 }
 export const ATLAS: Record<string, AtlasMeta> = {
   "nemty": {
-    "width": 1664,
-    "height": 2818,
+    "width": 1716,
+    "height": 5237,
     "anims": {
-      "attack1": {
-        "x": 0,
-        "y": 0,
-        "cellW": 172,
-        "cellH": 106,
-        "foot": 2,
-        "frames": 6,
-        "dirs": 1,
-        "scale": 1
-      },
-      "attack2": {
-        "x": 0,
-        "y": 106,
-        "cellW": 172,
-        "cellH": 106,
-        "foot": 2,
-        "frames": 6,
-        "dirs": 1,
-        "scale": 1
-      },
       "special": {
         "x": 0,
-        "y": 212,
-        "cellW": 172,
-        "cellH": 106,
+        "y": 0,
+        "cellW": 166,
+        "cellH": 97,
         "foot": 2,
         "frames": 8,
         "dirs": 1,
@@ -57,7 +37,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
       },
       "walk": {
         "x": 0,
-        "y": 318,
+        "y": 97,
         "cellW": 206,
         "cellH": 250,
         "foot": 7,
@@ -65,9 +45,29 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "dirs": 5,
         "scale": 0.47
       },
+      "attack1": {
+        "x": 0,
+        "y": 1347,
+        "cellW": 268,
+        "cellH": 276,
+        "foot": 11,
+        "frames": 6,
+        "dirs": 5,
+        "scale": 0.47
+      },
+      "attack2": {
+        "x": 0,
+        "y": 2727,
+        "cellW": 286,
+        "cellH": 252,
+        "foot": 8,
+        "frames": 6,
+        "dirs": 5,
+        "scale": 0.47
+      },
       "idle": {
         "x": 0,
-        "y": 1568,
+        "y": 3987,
         "cellW": 208,
         "cellH": 250,
         "foot": 8,

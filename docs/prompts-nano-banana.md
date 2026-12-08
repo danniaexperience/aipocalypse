@@ -187,6 +187,8 @@ both feet step once. The last frame flows back into the first one.
 ```text
 ANIMATION: BASIC ATTACK 1, 6 frames per row: 1 anticipation, 2 strike, 3 impact (weapon fully
 extended), 4 follow-through, 5-6 return to guard.
+BIG, READABLE MOTION: the weapon travels a long way between frames, and the attack must read clearly
+in EVERY row, also in the front views (rows 1 and 2), not only in the side view.
 ```
 
 **`nemty-golpe2.png`**
@@ -194,12 +196,16 @@ extended), 4 follow-through, 5-6 return to guard.
 ANIMATION: BASIC ATTACK 2 (second hit of the combo), 6 frames per row, a different motion from
 attack 1 (e.g. a backhand or overhead strike): 1 anticipation, 2 strike, 3 impact, 4 follow-through,
 5-6 return to guard.
+BIG, READABLE MOTION: the weapon travels a long way between frames, and the attack must read clearly
+in EVERY row, also in the front views (rows 1 and 2), not only in the side view.
 ```
 
 **`nemty-fuerte.png`**
 ```text
 ANIMATION: HEAVY ATTACK, 8 frames per row: 1-3 big wind-up (weapon raised high), 4-5 powerful
 impact (weapon hits the ground in front of the character), 6-8 heavy recovery.
+BIG, READABLE MOTION: the weapon travels a long way between frames, and the attack must read clearly
+in EVERY row, also in the front views (rows 1 and 2), not only in the side view.
 ```
 
 **`nemty-esquiva.png`**: usa el bloque que toque según el personaje:

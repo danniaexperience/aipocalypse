@@ -351,3 +351,35 @@ Las piernas por dirección:
 ### Comprobado
 - Andando en las 8 direcciones a 1280×720 (`docs/capturas/nemty-andar.gif`, a la velocidad real) y a 844×390, sin errores.
 - Tests (43) y `vite build` pasan.
+
+## Fase 2a.8 · Golpes de Nemty (combo de dos golpes) (8 de diciembre de 2026)
+
+Nano Banana entregó `nemty-golpe1` y `nemty-golpe2`, cada uno en dos imágenes con fondo transparente (`referencias/animaciones/nemty-golpe1-1.png`, `-2.png`, `nemty-golpe2-1.png` y `-2.png`, copias WebP del chat pasadas a PNG). Las cuatro llegaron sin nombre; se asignaron por el orden de siempre (primero la mitad de espaldas y luego la de frente):
+- **golpe1:** golpe de arriba abajo, con el martillo alzado sobre la cabeza.
+- **golpe2:** barrido lateral.
+
+El encadenado confirma el orden: golpe1 termina con el martillo en horizontal, que es la postura con la que empieza golpe2. De la vista lateral antigua solo queda el golpe fuerte (`special`).
+
+### Revisión
+
+| | golpe1 filas 1–3 | golpe1 filas 4–5 | golpe2 filas 1–3 | golpe2 filas 4–5 |
+|---|---|---|---|---|
+| Altura de pie | 275 px | 270 px | 275 px | 271 px |
+| Hueco mínimo entre filas / fotogramas | 21 / 65 px | 376 / 56 px | 44 / 63 px | 237 / 42 px |
+| Coherencia | Bien | Bien | Bien | Bien |
+
+- **golpe1:** se lee bien en las 8 direcciones. El impacto (martillo abajo) cae en los fotogramas 2–4, justo en la ventana activa del golpe ligero (0,06–0,16 s de 0,28 s).
+- **golpe2:** de espaldas y de perfil se lee. De frente y abajo-derecha (y sus espejos) el martillo apenas se mueve: en el juego parece un empujón pequeño. Si se quiere más fuerza, se pide de nuevo solo `nemty-golpe2-1` (prompt en el mensaje de la sesión y regla nueva en `docs/prompts-nano-banana.md`).
+- En el combo, el segundo golpe corta la recuperación del primero (fotogramas 5–6 de golpe1), como ya hacía la simulación.
+
+### Resultado
+- Celdas: golpe1 268×276, golpe2 286×252, de pie a 200 px y escala 0,47 (como reposo y andar).
+- No hizo falta reordenar fotogramas ni tocar el código: la simulación ya elegía `attack1` / `attack2` según `comboStep`.
+
+### Límite: tamaño del atlas
+- El atlas de Nemty mide ya 1716×5237: unos 36 MB en memoria de vídeo.
+- Con `fuerte`, `esquiva` y `dano` pasará de 8192 px de alto, el máximo de textura de muchos Android; algunos móviles antiguos solo admiten 4096.
+- Hay que repartirlo antes de cerrar Nemty: un atlas por animación (ninguno pasa de ~2400×1400) y una versión a menor resolución para móvil, donde el personaje se ve a unos 110 px de alto y 200 px de origen sobran.
+
+### Comprobado
+- Combo en las 8 direcciones a 844×390 (`docs/capturas/nemty-combo.gif`, a cámara lenta ×2,7) y en escritorio, sin errores en consola.
