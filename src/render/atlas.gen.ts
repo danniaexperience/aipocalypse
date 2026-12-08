@@ -22,8 +22,8 @@ export interface AtlasMeta {
 }
 export const ATLAS: Record<string, AtlasMeta> = {
   "nemty": {
-    "width": 1888,
-    "height": 1464,
+    "width": 1664,
+    "height": 1674,
     "anims": {
       "walk": {
         "x": 0,
@@ -68,12 +68,12 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "idle": {
         "x": 0,
         "y": 424,
-        "cellW": 236,
-        "cellH": 208,
+        "cellW": 208,
+        "cellH": 250,
         "foot": 8,
         "frames": 8,
         "dirs": 5,
-        "scale": 0.5027
+        "scale": 0.47
       }
     }
   },

@@ -2,8 +2,11 @@
 // y los fotogramas en rejilla. Ver docs/prompts-nano-banana.md.
 //
 // Pasos:
-// 1. Fondo fuera por tono: un píxel es fondo si el rojo y el azul superan con mucho al verde.
-//    Los bordes conservan un reborde rosado: se le quita (despill).
+// 1. Fondo fuera. Dos casos, que se detectan solos:
+//    - Imagen con transparencia (más del 20 % transparente): es figura lo que tiene alfa ≥ 50 %.
+//      El borde semitransparente, que suele traer un halo claro, se descarta.
+//    - Fondo magenta: es fondo si el rojo y el azul superan con mucho al verde. Los bordes conservan
+//      un reborde rosado: se le quita (despill).
 // 2. Filas y columnas por los huecos vacíos: se proyecta la figura en vertical y en horizontal y se
 //    corta por los N-1 huecos más anchos. Así un dron u orbe que flota suelto se queda en su fotograma.
 // 3. Ancla de cada fotograma:
@@ -87,23 +90,30 @@ function fitLine(values, tol = 8) {
 const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 
 /**
- * Corta una hoja: `rows` filas × `frames` fotogramas.
+ * Corta una hoja (PNG, WebP o JPG): `rows` filas × `frames` fotogramas.
  * Devuelve la imagen RGBA sin fondo y, por fila, los fotogramas con su rectángulo y su ancla.
  */
 export async function cutSheet(file, { rows, frames }) {
-  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
   const warnings = [];
 
   // 1. Máscara y color sin reborde rosado.
+  let clear = 0;
+  for (let i = 0; i < W * H; i++) if (data[i * 4 + 3] < 16) clear++;
+  const mode = clear > W * H * 0.2 ? 'transparente' : 'magenta';
   const mask = new Uint8Array(W * H);
   const rgba = Buffer.alloc(W * H * 4);
   for (let i = 0; i < W * H; i++) {
-    let r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
-    const m = Math.min(r, b) - g;
-    if (m >= KEY) continue;
+    let r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    if (mode === 'transparente') {
+      if (data[i * 4 + 3] < 128) continue;
+    } else {
+      const m = Math.min(r, b) - g;
+      if (m >= KEY) continue;
+      if (m > 0) { r -= m; b -= m; }
+    }
     mask[i] = 1;
-    if (m > 0) { r -= m; b -= m; }
     rgba[i * 4] = r; rgba[i * 4 + 1] = g; rgba[i * 4 + 2] = b; rgba[i * 4 + 3] = 255;
   }
   for (const pix of components(mask, W, 0, 0, W - 1, H - 1)) {
@@ -118,12 +128,13 @@ export async function cutSheet(file, { rows, frames }) {
   if (R.minGap < 12) warnings.push(`hueco entre filas de solo ${R.minGap} px`);
 
   const out = [];
-  let standH = 0;
+  let standH = 0, colGap = Infinity;
   R.spans.forEach(([y0, y1], ri) => {
     const colProfile = new Uint32Array(W);
     for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) colProfile[x] += mask[y * W + x];
     const C = splitByGaps(colProfile, frames);
     if (!C.spans) throw new Error(`${file}: fila ${ri + 1}: se esperaban ${frames} fotogramas y hay ${C.found} piezas`);
+    colGap = Math.min(colGap, C.minGap);
     if (C.minGap < 8) warnings.push(`fila ${ri + 1}: hueco entre fotogramas de solo ${C.minGap} px`);
     const cells = C.spans.map(([x0, x1]) => {
       // Caja real de la figura y cuerpo (la pieza más grande: deja fuera el dron o el orbe).
@@ -143,5 +154,5 @@ export async function cutSheet(file, { rows, frames }) {
     if (ri === 0) standH = median(cells.map((c) => c.bodyH));
     out.push(cells);
   });
-  return { rgba, W, H, rows: out, standH, warnings };
+  return { rgba, W, H, rows: out, standH, warnings, mode, rowGap: R.minGap, colGap };
 }

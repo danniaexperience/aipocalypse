@@ -277,3 +277,42 @@ Nombres de archivo: `nemty`, `pippo`, `codecs`, `mordaz`, `zombi`, `robot` y `re
 - **Repetir la hoja:** con la fila «derecha» de perfil, más hueco entre filas y más resolución.
 - **Mezcla de vistas:** mientras falten `andar` y los golpes, Nemty pasa de la vista nueva (quieto) a la lateral antigua (moviéndose).
 - **Móvil:** el atlas de Nemty pasa a 1888×1464 (unos 11 MB en memoria de vídeo). Con todas las hojas hará falta comprimir (KTX2) y mipmaps con margen entre celdas, que también quitarían el grano.
+
+## Fase 2a.6 · Reposo de Nemty corregido, en dos imágenes (8 de diciembre de 2026)
+
+Nano Banana repitió el reposo con las correcciones, partido en dos imágenes de 2000×1125: filas 1–3 y filas 4–5. Se guardan como `referencias/animaciones/nemty-reposo-1.png` y `-2.png` (copias del chat en WebP pasadas a PNG) y sustituyen a la hoja de la fase 2a.5.
+
+### Revisión
+
+| | Filas 1–3 | Filas 4–5 |
+|---|---|---|
+| Fondo | **Transparente de verdad** (alfa); en el chat se ve blanco | Magenta |
+| Altura de pie | 275 px | 270 px |
+| Hueco mínimo entre filas | 44 px | 239 px |
+| Hueco mínimo entre fotogramas | 9 px (se corta bien, pero va justo) | 29 px |
+| Fila «derecha» | De perfil: corregida | — |
+| Coherencia | **Fallo:** en la fila 2 (abajo-derecha) los fotogramas 5–8 llevan un núcleo azul en el pecho que no está en los 1–4: parpadea en bucle | Bien |
+
+Entre las dos imágenes cambia un poco el tono de la armadura y cómo se sujeta el martillo según la dirección; al girar se nota poco.
+
+### Cambios en el recorte
+- **Fondo transparente:** si más del 20 % de la imagen es transparente, la figura es lo que tiene alfa ≥ 50 %. El borde semitransparente (con un halo claro de luminancia ~91) se descarta; lo que queda es el contorno oscuro.
+- **Animaciones en dos imágenes:** `<personaje>-<animación>-1` (filas 1–3) y `-2` (filas 4–5). Si están las dos mitades, ganan a una hoja entera. Cada mitad se escala para que el personaje mida lo mismo: la menor de sus alturas de pie, sin pasar de 200 px.
+- **Formatos:** PNG, WebP o JPG; si hay varios del mismo archivo, gana el PNG.
+- El recorte informa del fondo detectado, la altura de pie y los huecos mínimos de cada imagen.
+
+| Valor | Por defecto |
+|---|---|
+| Transparente si lo es más del | 20 % de la imagen |
+| Figura si alfa ≥ | 128 |
+
+### Resultado
+- Reposo de Nemty: de pie a 200 px, celda 208×250, escala 0,47 respecto a `heroScale`. Mide en el mundo lo mismo que antes.
+- Atlas de Nemty: 1664×1674 (unos 11 MB en memoria de vídeo).
+- Probado a 1920×1080 en las 8 direcciones (`docs/capturas/nemty-8-direcciones.png`) y a 844×390, sin errores. Tests (43) y `vite build` pasan.
+
+### Prompts
+Se añadió a `docs/prompts-nano-banana.md`:
+- La regla de coherencia: mismas piezas en todos los fotogramas y en las dos imágenes.
+- Los nombres `-1` y `-2` y la frase para pedir la segunda mitad.
+- Que un PNG transparente también vale.

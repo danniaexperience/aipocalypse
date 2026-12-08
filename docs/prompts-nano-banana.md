@@ -27,7 +27,7 @@ Las hojas maestras actuales son muy buenas como ficha de personaje, pero no como
 
 | Regla | Valor | Por qué |
 |---|---|---|
-| Fondo | **Magenta puro `#FF00FF`, liso** | No aparece en ningún personaje. El verde se confundiría con Codecs y con los brillos cian; el negro y el gris, con la ropa oscura; el blanco, con los brillos. |
+| Fondo | **Magenta puro `#FF00FF`, liso**, o **transparente de verdad** (PNG con canal alfa) | El magenta no aparece en ningún personaje. El verde se confundiría con Codecs y con los brillos cian; el negro y el gris, con la ropa oscura; un blanco opaco, con los brillos. Si Nano Banana devuelve la imagen ya transparente (en el chat se ve con fondo blanco), también sirve: el script lo detecta solo. |
 | Formato | **PNG** | Sin compresión que ensucie los bordes. |
 | Resolución | **4K, apaisado 16:9** (Nano Banana Pro) | El personaje de pie debe medir **300 px o más** en la imagen. El juego lo reduce a unos 200 px, el tamaño que se ve nítido en un monitor de 1080p. |
 | Una imagen por animación | 5 filas (una por dirección) × N fotogramas | Si salen 10 filas en una imagen, los fotogramas quedan pequeños y se mezclan. |
@@ -37,8 +37,9 @@ Las hojas maestras actuales son muy buenas como ficha de personaje, pero no como
 | Línea de los pies | La misma en toda la fila, y el personaje anima **en el sitio** | El juego alinea por los pies; así no tiembla. |
 | Efectos | **Sin estelas, polvo, chispas, arcos de corte ni sombra en el suelo** | Los pone el motor en 3D, con brillo y con luz. Los brillos propios del personaje (núcleo del martillo, escudo de energía) sí valen, pero opacos y pegados al cuerpo. |
 | Texto | Ninguno | Ni títulos, ni números, ni rejillas. |
+| Mismos detalles | El traje, el arma y los accesorios **idénticos en todos los fotogramas** y en las dos imágenes de una misma animación | En la animación se repiten sin parar: si una pieza aparece en unos fotogramas y en otros no (como el núcleo del pecho de Nemty), se ve parpadear. |
 
-**Si solo tienes 2K:** pide cada animación en **dos imágenes**: filas 1 a 3 (abajo, abajo-derecha y derecha) y filas 4 y 5 (arriba-derecha y arriba). Si no, el personaje sale demasiado pequeño.
+**Si solo tienes 2K:** pide cada animación en **dos imágenes**: filas 1 a 3 (abajo, abajo-derecha y derecha) y filas 4 y 5 (arriba-derecha y arriba). Si no, el personaje sale demasiado pequeño. Guárdalas con `-1` y `-2` al final: `nemty-reposo-1.png` y `nemty-reposo-2.png`. El script las junta y, si el personaje sale a distinto tamaño en cada una, las iguala.
 
 **Fotogramas:** 8 en reposo y andar, y 6 u 8 en los golpes, son suficientes. Lo que hoy parece poco fluido es sobre todo el parpadeo y el salto entre fotogramas, no que falten dibujos. Si cuando estén limpios andar sigue pareciendo brusco, se pide a 12.
 
@@ -63,11 +64,13 @@ Guárdalas en `referencias/animaciones/` con el nombre de la tabla (por ejemplo,
    2. El **bloque del personaje** (sección 6).
    3. El **bloque de la animación** (sección 7).
 3. **Pide las siguientes animaciones en la misma conversación.** Empieza con la frase *"Same character, same scale, same style and same layout rules as the previous sheet."* y añade el bloque de la animación.
+   - Para la segunda mitad de una animación partida en dos, empieza con *"Second image of the same animation: rows 4 and 5 only (UP-RIGHT and UP). Same character size, same armor colors, same weapon and same details as the first image."*
 4. **Antes de guardar, revisa:**
    - Que haya 5 filas y el número de fotogramas pedido.
    - Que nada se toque.
    - Que el fondo sea liso.
    - Que no haya texto.
+   - Que ninguna pieza aparezca o desaparezca entre fotogramas.
 
    Si algo falla, pide: *"Same sheet, but [lo que falle]."*
 
@@ -93,6 +96,8 @@ GRID LAYOUT (the sheet is cut automatically by a script, follow it exactly):
   4. facing UP-RIGHT (3/4 back view)
   5. facing UP (away from the viewer, back view)
 - Each row has exactly the number of frames requested, left to right, evenly spaced, in animation order.
+- CONSISTENCY: the outfit, weapon and accessories are IDENTICAL in every frame and every row (same armor
+  pieces, same chest plate, same weapon head). Never add, remove or redesign a part between frames.
 - Every frame shows the full body. The character has the same size in every frame and every row:
   standing, it is about 60% of the row height.
 - In each row all the feet rest on the same invisible ground line, at about 85% of the row height.

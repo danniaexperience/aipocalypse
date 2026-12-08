@@ -237,19 +237,33 @@ function extractRow(img, { box: rawBox, label, expected, slots = 8 }) {
 
 const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 
-/** Hojas nuevas de referencias/animaciones/ de este personaje: [{ anim, file }]. */
+/**
+ * Hojas nuevas de referencias/animaciones/ de este personaje: [{ anim, parts }].
+ * Una animación viene en una imagen de 5 filas (`nemty-reposo.png`) o partida en dos:
+ * filas 1–3 (`nemty-reposo-1.png`) y filas 4–5 (`nemty-reposo-2.png`). Si están las dos mitades, ganan.
+ */
 function newSheets(id) {
   if (!existsSync(NEW_DIR)) return [];
+  // Si hay varios formatos del mismo archivo, gana el PNG (sin pérdida), luego WebP y luego JPG.
+  const rank = { png: 3, webp: 2, jpg: 1, jpeg: 1 };
   const found = new Map();
   for (const name of readdirSync(NEW_DIR)) {
-    const m = /^([a-z]+)-([a-z0-9]+)\.(png|jpe?g)$/i.exec(name);
+    const m = /^([a-z]+)-([a-z0-9]+?)(?:-([12]))?\.(png|webp|jpe?g)$/i.exec(name);
     if (!m || FILE_CHARS[m[1].toLowerCase()] !== id) continue;
     const anim = FILE_ANIMS[m[2].toLowerCase()];
     if (!anim) { console.warn(`  ${name}: animación desconocida`); continue; }
-    // Si hay PNG y JPG de la misma animación, gana el PNG.
-    if (!found.has(anim) || m[3].toLowerCase() === 'png') found.set(anim, `${NEW_DIR}/${name}`);
+    const slot = m[3] ?? 'whole', ext = m[4].toLowerCase();
+    const e = found.get(anim) ?? {};
+    if (!e[slot] || rank[ext] > rank[e[slot].ext]) e[slot] = { file: `${NEW_DIR}/${name}`, ext };
+    found.set(anim, e);
   }
-  return [...found].map(([anim, file]) => ({ anim, file }));
+  const out = [];
+  for (const [anim, e] of found) {
+    if (e[1] && e[2]) out.push({ anim, parts: [{ file: e[1].file, rows: 3 }, { file: e[2].file, rows: 2 }] });
+    else if (e.whole) out.push({ anim, parts: [{ file: e.whole.file, rows: 5 }] });
+    else console.warn(`  ${id} ${anim}: falta la otra mitad de la hoja (-1 o -2)`);
+  }
+  return out;
 }
 
 async function buildAtlas(id) {
@@ -287,27 +301,36 @@ async function buildAtlas(id) {
   }
 
   // Bloques nuevos: 5 filas de direcciones por animación, cada una con su celda.
-  for (const { anim, file } of fresh) {
+  for (const { anim, parts } of fresh) {
     const frames = (id === 'slow' || id === 'medium' ? ENEMY_FRAMES : HERO_FRAMES)[anim];
-    const cut = await cutSheet(file, { rows: 5, frames });
-    for (const w of cut.warnings) console.warn(`  ${file}: ${w}`);
-    const k = Math.min(1, TARGET_H / cut.standH);
-    let left = 0, right = 0, up = 0, down = 0;
-    for (const row of cut.rows) for (const c of row) {
-      left = Math.max(left, c.ax - c.x0);
-      right = Math.max(right, c.x1 + 1 - c.ax);
-      up = Math.max(up, c.ground - c.y0);
-      down = Math.max(down, c.y1 + 1 - c.ground);
+    const cuts = [];
+    for (const p of parts) {
+      const cut = await cutSheet(p.file, { rows: p.rows, frames });
+      for (const w of cut.warnings) console.warn(`  ${p.file}: ${w}`);
+      console.log(`  ${p.file}: fondo ${cut.mode} · de pie ${cut.standH} px · huecos mínimos: filas ${cut.rowGap} px, fotogramas ${cut.colGap} px`);
+      cuts.push(cut);
     }
-    const half = Math.ceil(Math.max(left, right) * k);
+    // Todas las partes a la misma altura de pie (la menor, sin pasar de TARGET_H): pueden venir de
+    // generaciones distintas con el personaje a otro tamaño.
+    const standH = Math.min(TARGET_H, ...cuts.map((c) => c.standH));
+    const rows = cuts.flatMap((cut) => cut.rows.map((cells) => ({ cut, cells, k: standH / cut.standH })));
+    let left = 0, right = 0, up = 0, down = 0;
+    for (const { cells, k } of rows) for (const c of cells) {
+      left = Math.max(left, (c.ax - c.x0) * k);
+      right = Math.max(right, (c.x1 + 1 - c.ax) * k);
+      up = Math.max(up, (c.ground - c.y0) * k);
+      down = Math.max(down, (c.y1 + 1 - c.ground) * k);
+    }
+    const half = Math.ceil(Math.max(left, right));
     const cellW = half * 2 + PAD * 2;
-    const footY = PAD + Math.ceil(up * k); // línea de los pies dentro de la celda
-    const cellH = footY + Math.ceil(down * k) + PAD;
+    const footY = PAD + Math.ceil(up); // línea de los pies dentro de la celda
+    const cellH = footY + Math.ceil(down) + PAD;
     const y0 = atlasH;
-    anims[anim] = { x: 0, y: y0, cellW, cellH, foot: cellH - footY, frames, dirs: 5, scale: +(oldStandH / (cut.standH * k)).toFixed(4) };
+    anims[anim] = { x: 0, y: y0, cellW, cellH, foot: cellH - footY, frames, dirs: 5, scale: +(oldStandH / standH).toFixed(4) };
     for (let ri = 0; ri < 5; ri++) {
+      const { cut, cells, k } = rows[ri];
       for (let fi = 0; fi < frames; fi++) {
-        const c = cut.rows[ri][fi];
+        const c = cells[fi];
         const w = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1;
         const tw = Math.max(1, Math.round(w * k)), th = Math.max(1, Math.round(h * k));
         let buf = await sharp(cut.rgba, { raw: { width: cut.W, height: cut.H, channels: 4 } })
@@ -322,7 +345,7 @@ async function buildAtlas(id) {
     }
     atlasW = Math.max(atlasW, cellW * frames);
     atlasH += cellH * 5;
-    console.log(`  ${anim} (hoja nueva): de pie ${cut.standH} px → ${Math.round(cut.standH * k)} px · celda ${cellW}×${cellH} · ${frames} fotogramas × 5 direcciones`);
+    console.log(`  ${anim} (hoja nueva${parts.length > 1 ? ', en 2 partes' : ''}): de pie → ${standH} px · celda ${cellW}×${cellH} · ${frames} fotogramas × 5 direcciones`);
   }
 
   await sharp({ create: { width: atlasW, height: atlasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
