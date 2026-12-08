@@ -85,6 +85,8 @@ export interface Enemy {
 export type Phase = 'intro' | 'combat' | 'intermission' | 'won' | 'lost';
 
 export type SimEvent =
+  | { type: 'swing'; player: number; heavy: boolean }
+  | { type: 'roll'; player: number }
   | { type: 'hit'; x: number; y: number; amount: number; heavy: boolean }
   | { type: 'kill'; x: number; y: number; kind: EnemyKind }
   | { type: 'heroHit'; player: number; amount: number; status: 'bleed' | 'poison' | null }

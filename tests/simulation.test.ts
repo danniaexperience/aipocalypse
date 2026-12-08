@@ -27,7 +27,7 @@ describe('simulación', () => {
   it('los enemigos aparecen y persiguen al jugador', () => {
     const cfg = cloneConfig();
     cfg.debug.godMode = true;
-    const sim = new Simulation(cfg, ['codex']);
+    const sim = new Simulation(cfg, ['codecs']);
     toCombat(sim);
     run(sim, 2);
     expect(sim.activeEnemies).toBeGreaterThan(0);
@@ -115,7 +115,7 @@ describe('simulación', () => {
   });
 
   it('si caen todos se pierde', () => {
-    const sim = new Simulation(cloneConfig(), ['nemty', 'codex']);
+    const sim = new Simulation(cloneConfig(), ['nemty', 'codecs']);
     toCombat(sim);
     for (const p of sim.players) { p.hp = 0.1; p.status.bleed = 1; }
     run(sim, 0.3);

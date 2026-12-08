@@ -80,7 +80,7 @@ describe('estadísticas', () => {
     const m = { combo2Mult: 1.25, heavyMult: 2.2 };
     expect(heroDamage(cfg.characters.nemty, cfg.statScale, 'light1', m)).toBe(27);
     expect(heroDamage(cfg.characters.pippo, cfg.statScale, 'light2', m)).toBeCloseTo(18.75);
-    expect(heroDamage(cfg.characters.codex, cfg.statScale, 'heavy', m)).toBeCloseTo(39.6);
+    expect(heroDamage(cfg.characters.codecs, cfg.statScale, 'heavy', m)).toBeCloseTo(39.6);
   });
 });
 
@@ -137,9 +137,9 @@ describe('estados', () => {
 
 describe('bonificaciones de grupo', () => {
   it('cada personaje presente aporta la suya', () => {
-    const b = groupBonuses(['nemty', 'pippo', 'codex', 'mordaz'], cfg.groupBonus);
+    const b = groupBonuses(['nemty', 'pippo', 'codecs', 'mordaz'], cfg.groupBonus);
     expect(b).toEqual({ bonusHp: 10, goldMult: 1.2, energyMult: 1.25, extraRoundHeal: 0.15 });
-    const solo = groupBonuses(['codex'], cfg.groupBonus);
+    const solo = groupBonuses(['codecs'], cfg.groupBonus);
     expect(solo).toEqual({ bonusHp: 0, goldMult: 1, energyMult: 1.25, extraRoundHeal: 0 });
   });
 });

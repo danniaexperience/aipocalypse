@@ -25,8 +25,8 @@ export const GROUP_BONUS = {
   nemtyHp: 10,
   /** Pippo: oro extra (fase 2c). */
   pippoGold: 0.2,
-  /** Codex: recuperación de energía extra (fase 2b). */
-  codexEnergy: 0.25,
+  /** Codecs: recuperación de energía extra (fase 2b). */
+  codecsEnergy: 0.25,
   /** Mordaz: curación extra al final de cada ronda (fracción de la vida máxima). */
   mordazHeal: 0.15,
 };

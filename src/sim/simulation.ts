@@ -333,6 +333,7 @@ export class Simulation {
           p.actionTime = 0;
           p.rollCd = c.rollCooldown;
           p.iframes = Math.max(p.iframes, cb.roll.iframes);
+          this.events.push({ type: 'roll', player: p.id });
           p.buffer = 'none';
         } else if (p.buffer === 'attack' && spend(p.stamina, cb.attack.staminaCost, cb.stamina.regenDelay)) {
           p.comboStep = p.comboTimer > 0 && p.comboStep === 1 ? 2 : 1;
@@ -374,6 +375,7 @@ export class Simulation {
     p.action = kind;
     p.actionTime = 0;
     p.attackSerial++;
+    this.events.push({ type: 'swing', player: p.id, heavy: kind === 'heavy' });
     p.buffer = 'none';
   }
 

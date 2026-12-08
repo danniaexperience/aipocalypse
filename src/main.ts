@@ -3,6 +3,8 @@ import * as Phaser from 'phaser';
 import { app, initApp } from './app';
 import { GameScene } from './scenes/GameScene';
 import { SelectScene } from './scenes/SelectScene';
+import { TitleScene } from './scenes/TitleScene';
+import { sfx } from './audio/sfx';
 import { HudScene } from './ui/HudScene';
 import { SettingsPanel } from './ui/panel';
 import './style.css';
@@ -25,7 +27,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   input: { gamepad: false },
   fps: { target: 60 },
-  scene: [SelectScene, GameScene, HudScene],
+  scene: [TitleScene, SelectScene, GameScene, HudScene],
 });
 
 /**
@@ -50,6 +52,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'F1') {
     e.preventDefault();
     app.config.debug.showBoxes = !app.config.debug.showBoxes;
+  } else if (e.code === 'KeyM' && !(e.target instanceof HTMLInputElement)) {
+    updateMute(sfx.toggleMute());
   } else if (e.code === 'KeyP' && !(e.target instanceof HTMLInputElement)) {
     panel.toggle();
   }
@@ -58,7 +62,7 @@ window.addEventListener('keydown', (e) => {
 // Botones de esquina (visibles también en móvil): debug y panel.
 const corner = document.createElement('div');
 corner.id = 'corner';
-corner.innerHTML = '<button id="btn-debug" title="Modo debug (F1)">DBG</button><button id="btn-panel" title="Ajustes (P)">⚙</button>';
+corner.innerHTML = '<button id="btn-debug" title="Modo debug (F1)">DBG</button><button id="btn-mute" title="Sonido (M)"></button><button id="btn-panel" title="Ajustes (P)">⚙</button>';
 document.body.appendChild(corner);
 document.getElementById('btn-debug')!.addEventListener('click', () => {
   app.config.debug.showBoxes = !app.config.debug.showBoxes;
@@ -66,4 +70,17 @@ document.getElementById('btn-debug')!.addEventListener('click', () => {
 document.getElementById('btn-panel')!.addEventListener('click', () => panel.toggle());
 
 // Solo en desarrollo: acceso desde la consola para pruebas automáticas.
-if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__aip = { game, app, panel };
+if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__aip = { game, app, panel, sfx };
+
+// Sonido: botón de silencio (también tecla M). Cualquier gesto desbloquea el audio.
+const muteBtn = document.getElementById('btn-mute')!;
+function updateMute(muted: boolean): void {
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+}
+updateMute(sfx.muted);
+muteBtn.addEventListener('click', () => {
+  sfx.unlock();
+  updateMute(sfx.toggleMute());
+});
+window.addEventListener('pointerdown', () => sfx.unlock());
+window.addEventListener('keydown', () => sfx.unlock());

@@ -1,11 +1,13 @@
-// Dibuja la simulación con formas planas (blocking). Solo lee el estado; nunca lo cambia.
+// Dibuja la simulación con sprites pixelados. Solo lee el estado; nunca lo cambia.
 // Los objetos de los enemigos se reutilizan (no se crean ni destruyen durante la partida).
 import * as Phaser from 'phaser';
 import { ENTRIES } from '../config/world';
 import { footRect, hurtRect } from '../sim/geom';
 import { diagonalsOpen } from '../sim/rules/rounds';
+import { heroSpeed } from '../sim/rules/stats';
 import type { Simulation } from '../sim/simulation';
-import type { Enemy, Player } from '../sim/types';
+import type { Enemy, Player, SimEvent } from '../sim/types';
+import { walkFrame } from './textures';
 
 const COLORS = {
   ground: 0x22252b,
@@ -19,14 +21,20 @@ const COLORS = {
 
 interface PlayerView {
   shadow: Phaser.GameObjects.Ellipse;
-  body: Phaser.GameObjects.Rectangle;
-  eye: Phaser.GameObjects.Rectangle;
+  body: Phaser.GameObjects.Image;
+  weapon: Phaser.GameObjects.Image;
+  shield: Phaser.GameObjects.Image | null;
   tag: Phaser.GameObjects.Text;
+  side: number;
 }
 
 interface EnemyView {
-  body: Phaser.GameObjects.Rectangle;
+  body: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Ellipse;
+  lastX: number;
+  side: number;
 }
+
 
 export class WorldRenderer {
   private players: PlayerView[] = [];
@@ -34,6 +42,9 @@ export class WorldRenderer {
   private fx: Phaser.GameObjects.Graphics;
   private debug: Phaser.GameObjects.Graphics;
   private entryMarks: { id: string; g: Phaser.GameObjects.Triangle }[] = [];
+  private gore: Phaser.GameObjects.Particles.ParticleEmitter;
+  private sparks: Phaser.GameObjects.Particles.ParticleEmitter;
+  private hitFx: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor(private scene: Phaser.Scene, private sim: Simulation) {
     const W = sim.cfg.world;
@@ -62,18 +73,44 @@ export class WorldRenderer {
     }
 
     sim.players.forEach((p) => {
-      const color = sim.cfg.characters[p.char].color;
       this.players.push({
-        shadow: scene.add.ellipse(0, 0, 14, 5, COLORS.shadow, 0.35).setDepth(-10),
-        body: scene.add.rectangle(0, 0, 12, 20, color).setOrigin(0.5, 1),
-        eye: scene.add.rectangle(0, 0, 4, 3, 0xffffff),
+        // Anillo del color del personaje bajo los pies: así se encuentra uno mismo dentro de la horda.
+        shadow: scene.add.ellipse(0, 0, 16, 6, COLORS.shadow, 0.35).setStrokeStyle(1, sim.cfg.characters[p.char].color, 1).setDepth(-10),
+        body: scene.add.image(0, 0, `hero-${p.char}-idle`).setOrigin(0.5, 1),
+        weapon: scene.add.image(0, 0, `weapon-${p.char}`).setOrigin(0.5, 1),
+        shield: p.char === 'mordaz' ? scene.add.image(0, 0, 'shield') : null,
         tag: scene.add.text(0, 0, `P${p.id + 1}`, { fontFamily: 'monospace', fontSize: '8px', color: '#ffffff' })
           .setOrigin(0.5, 1).setResolution(1),
+        side: 1,
       });
     });
 
+    // Partículas: restos de zombi, chispas de robot y destellos de golpe.
+    const base = { lifespan: { min: 220, max: 520 }, scale: { start: 1, end: 0 }, emitting: false };
+    this.gore = scene.add.particles(0, 0, 'px', {
+      ...base, speed: { min: 25, max: 90 }, angle: { min: 180, max: 360 }, gravityY: 260,
+      tint: [0x5a7048, 0x7f9a6a, 0x8a1c1c, 0x5a4a3a],
+    }).setDepth(99000);
+    this.sparks = scene.add.particles(0, 0, 'px', {
+      ...base, speed: { min: 40, max: 130 }, angle: { min: 0, max: 360 }, gravityY: 160,
+      tint: [0xffe080, 0xffffff, 0x9aa2ae, 0xff6a2a],
+    }).setDepth(99000);
+    this.hitFx = scene.add.particles(0, 0, 'px', {
+      lifespan: 140, speed: { min: 30, max: 70 }, scale: { start: 0.5, end: 0 }, emitting: false, tint: 0xffffff,
+    }).setDepth(99001);
+
     this.fx = scene.add.graphics().setDepth(100000);
     this.debug = scene.add.graphics().setDepth(100001);
+  }
+
+  /** Efectos visuales de los eventos de la simulación. */
+  onEvent(ev: SimEvent): void {
+    if (ev.type === 'kill') {
+      if (ev.kind === 'slow') this.gore.explode(12, ev.x, ev.y - 8);
+      else this.sparks.explode(14, ev.x, ev.y - 8);
+    } else if (ev.type === 'hit') {
+      this.hitFx.explode(ev.heavy ? 8 : 4, ev.x, ev.y);
+    }
   }
 
   draw(showDebug: boolean): void {
@@ -89,14 +126,19 @@ export class WorldRenderer {
 
     // Enemigos (objetos reutilizados)
     while (this.enemies.length < sim.enemies.length) {
-      this.enemies.push({ body: this.scene.add.rectangle(0, 0, 10, 10, 0xffffff).setOrigin(0.5, 1).setVisible(false) });
+      this.enemies.push({
+        body: this.scene.add.image(0, 0, 'slow-idle').setOrigin(0.5, 1).setVisible(false),
+        shadow: this.scene.add.ellipse(0, 0, 12, 4, COLORS.shadow, 0.3).setDepth(-10).setVisible(false),
+        lastX: 0,
+        side: 1,
+      });
     }
-    for (let i = 0; i < this.enemies.length; i++) this.drawEnemy(this.enemies[i], sim.enemies[i]);
+    for (let i = 0; i < this.enemies.length; i++) this.drawEnemy(this.enemies[i], sim.enemies[i], t);
 
     // Héroes
     sim.players.forEach((p, i) => this.drawPlayer(this.players[i], p, t));
 
-    // Efectos: caja de ataque activa, barras de reanimación y desangrado.
+    // Efectos: destello de la caja de ataque activa y barras de reanimación y desangrado.
     const g = this.fx;
     g.clear();
     for (const p of sim.players) {
@@ -104,10 +146,7 @@ export class WorldRenderer {
         const a = p.action === 'attack' ? sim.cfg.combat.attack : sim.cfg.combat.heavy;
         if (p.actionTime >= a.windup && p.actionTime < a.windup + a.active) {
           const b = sim.attackBoxOf(p);
-          g.fillStyle(p.action === 'heavy' ? 0xffb040 : 0xffffff, 0.35).fillRect(b.x, b.y, b.w, b.h);
-        } else if (p.actionTime < a.windup) {
-          const b = sim.attackBoxOf(p);
-          g.lineStyle(1, 0xffffff, 0.25).strokeRect(b.x, b.y, b.w, b.h);
+          g.fillStyle(p.action === 'heavy' ? 0xffb040 : 0xffffff, 0.16).fillRect(b.x, b.y, b.w, b.h);
         }
       }
       if (p.state === 'downed') {
@@ -126,54 +165,93 @@ export class WorldRenderer {
     this.drawDebug(showDebug);
   }
 
-  private drawEnemy(v: EnemyView, e: Enemy | undefined): void {
+  private drawEnemy(v: EnemyView, e: Enemy | undefined, t: number): void {
     if (!e || !e.active) {
-      if (v.body.visible) v.body.setVisible(false);
+      if (v.body.visible) { v.body.setVisible(false); v.shadow.setVisible(false); }
       return;
     }
-    const cfg = this.sim.cfg;
-    const big = e.kind === 'slow';
+    const x = Math.round(e.x);
+    const y = Math.round(e.y);
+    if (!v.body.visible) v.lastX = e.x;
     v.body.setVisible(true);
-    const w = big ? 14 : 11;
-    if (v.body.width !== w) v.body.setSize(w, big ? 17 : 15);
-    v.body.setPosition(Math.round(e.x), Math.round(e.y));
-    v.body.setFillStyle(e.flash > 0 ? 0xffffff : cfg.enemies[e.kind].color);
-    v.body.setDepth(e.y);
+    v.shadow.setVisible(true).setPosition(x, y);
+    // Mira hacia donde avanza (con un pequeño margen para no parpadear).
+    if (e.x - v.lastX > 0.05) v.side = 1;
+    else if (e.x - v.lastX < -0.05) v.side = -1;
+    v.lastX = e.x;
+    const fps = e.kind === 'slow' ? 5 : 11;
+    const frame = e.hitstun > 0 ? 'idle' : walkFrame(t + e.id * 0.37, fps);
+    v.body.setTexture(`${e.kind}-${frame}`);
+    v.body.setFlipX(v.side < 0);
+    v.body.setPosition(x, y).setDepth(e.y);
+    if (e.flash > 0) v.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else v.body.clearTint();
   }
 
   private drawPlayer(v: PlayerView, p: Player, t: number): void {
     const cfg = this.sim.cfg;
-    const color = cfg.characters[p.char].color;
     const visible = p.state !== 'dead';
     v.body.setVisible(visible);
-    v.eye.setVisible(visible && p.state === 'alive');
     v.shadow.setVisible(visible);
     v.tag.setVisible(visible && this.sim.players.length > 1);
+    const armed = visible && p.state === 'alive' && p.action !== 'roll';
+    v.weapon.setVisible(armed);
+    v.shield?.setVisible(armed);
     if (!visible) return;
+
     const x = Math.round(p.x);
     const y = Math.round(p.y);
     v.shadow.setPosition(x, y);
+    if (p.fx > 0.01) v.side = 1;
+    else if (p.fx < -0.01) v.side = -1;
+    const side = v.side;
+    v.body.setFlipX(side < 0);
+
     if (p.state === 'downed') {
-      if (v.body.width !== 20) v.body.setSize(20, 8);
-      v.body.setPosition(x, y + 2).setDepth(y);
-      v.body.setFillStyle(color).setAlpha(0.6 + 0.3 * Math.sin(t * 6));
-      v.tag.setPosition(x, y - 26).setDepth(y + 1);
+      // Tumbado y parpadeando.
+      v.body.setTexture(`hero-${p.char}-idle`).setOrigin(0.5, 0.5).setAngle(90 * side);
+      v.body.setPosition(x, y - 4).setDepth(y).setAlpha(0.6 + 0.3 * Math.sin(t * 6)).clearTint();
+      v.tag.setPosition(x, y - 14).setDepth(y + 1);
       return;
     }
+
     const rolling = p.action === 'roll';
-    const bw = rolling ? 14 : 12;
-    if (v.body.width !== bw) v.body.setSize(bw, rolling ? 12 : 20);
-    v.body.setPosition(x, y).setDepth(y);
-    let fill = color;
-    if (p.hurtTimer > 0) fill = 0xffffff;
-    else if (p.status.poison > 0 && Math.floor(t * 4) % 2 === 0) fill = 0x7fe07f;
-    else if (p.status.bleed > 0 && Math.floor(t * 4) % 2 === 0) fill = 0xff5a5a;
-    v.body.setFillStyle(fill);
-    // Parpadeo mientras es invulnerable.
-    v.body.setAlpha(p.iframes > 0 && !rolling ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : rolling ? 0.7 : 1);
-    const h = rolling ? 12 : 20;
-    v.eye.setPosition(x + p.fx * 5, y - h * 0.7 + p.fy * 3).setDepth(y + 0.5);
-    v.tag.setPosition(x, y - h - 2).setDepth(y + 1);
+    if (rolling) {
+      // Voltereta: el sprite gira sobre su centro.
+      const k = p.actionTime / cfg.combat.roll.duration;
+      v.body.setTexture(`hero-${p.char}-idle`).setOrigin(0.5, 0.5).setAngle(k * 360 * side);
+      v.body.setPosition(x, y - 9).setAlpha(0.85);
+    } else {
+      const fps = 4 + heroSpeed(cfg.characters[p.char], cfg.statScale) / 16;
+      const frame = p.moving ? walkFrame(t, fps) : 'idle';
+      v.body.setTexture(`hero-${p.char}-${frame}`).setOrigin(0.5, 1).setAngle(0);
+      v.body.setPosition(x, y);
+      // Parpadeo mientras es invulnerable.
+      v.body.setAlpha(p.iframes > 0 ? (Math.floor(t * 20) % 2 ? 0.45 : 1) : 1);
+    }
+    v.body.setDepth(y);
+
+    // Color: blanco al recibir daño, verde con veneno, rojo con sangrado.
+    if (p.hurtTimer > 0) v.body.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else if (p.status.poison > 0) v.body.setTint(0x9cff9c).setTintMode(Phaser.TintModes.MULTIPLY);
+    else if (p.status.bleed > 0) v.body.setTint(0xff9c9c).setTintMode(Phaser.TintModes.MULTIPLY);
+    else v.body.clearTint();
+
+    // Arma: en la mano delantera; gira hacia atrás al preparar y barre al golpear.
+    const behind = p.fy < -0.01 && Math.abs(p.fx) < 0.01;
+    let ang = 30;
+    if (p.action === 'attack' || p.action === 'heavy') {
+      const a = p.action === 'attack' ? cfg.combat.attack : cfg.combat.heavy;
+      const back = p.action === 'heavy' ? -110 : p.comboStep === 2 ? 150 : -60;
+      const end = p.action === 'heavy' ? 160 : p.comboStep === 2 ? -30 : 125;
+      if (p.actionTime < a.windup) ang = Phaser.Math.Linear(30, back, p.actionTime / a.windup);
+      else if (p.actionTime < a.windup + a.active) ang = Phaser.Math.Linear(back, end, (p.actionTime - a.windup) / a.active);
+      else ang = Phaser.Math.Linear(end, 30, Math.min(1, (p.actionTime - a.windup - a.active) / a.recovery));
+    }
+    v.weapon.setPosition(x + side * 5, y - 9).setAngle(ang * side).setFlipX(side < 0);
+    v.weapon.setDepth(behind ? y - 0.5 : y + 0.5);
+    if (v.shield) v.shield.setPosition(x - side * 5, y - 10).setDepth(behind ? y + 0.5 : y + 0.4);
+    v.tag.setPosition(x, y - 25).setDepth(y + 1);
   }
 
   private drawDebug(show: boolean): void {

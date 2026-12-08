@@ -8,7 +8,7 @@
 - 🟡 Propuesta por defecto. Se usa mientras nadie diga lo contrario.
 - ❓ Pendiente.
 
-**Nombres oficiales de los personajes:** Nemty, Pippo, Codex y Mordaz. En las notas de voz pueden aparecer como "Empty", "Pipo", "Codecs" o "Dan"; siempre se refieren a estos cuatro.
+**Nombres oficiales de los personajes:** Nemty, Pippo, Codecs y Mordaz (✅ el equipo confirmó "Codecs", no "Codex", el 8 de diciembre de 2026). En las notas de voz pueden aparecer como "Empty", "Pipo" o "Dan"; siempre se refieren a estos cuatro.
 
 ---
 
@@ -66,7 +66,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 |---|---|
 | ✅ Nemty | +1 de vida (en la escala de 10), unos +10 HP |
 | ✅ Pippo | +20 % de oro |
-| ✅ Codex | La energía se recupera más rápido (🟡 +25 %) |
+| ✅ Codecs | La energía se recupera más rápido (🟡 +25 %) |
 | ✅ Mordaz | Se curan mejor al final de cada ronda (🟡 +15 % de vida extra) |
 
 ❓ ¿Hay además un bono extra cuando están los cuatro juntos?
@@ -90,7 +90,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 | HP | Vida | ✅ |
 | Estamina | Cada golpe básico gasta una unidad. Se recupera con el tiempo. | ✅ |
 | Armadura | Absorbe daño antes que la vida. La reparan los drones y se recupera entre rondas. | 🟡 |
-| Energía | Llena las cargas de los especiales. Se gana al golpear y con el tiempo. Codex la regala al meditar. | 🟡 |
+| Energía | Llena las cargas de los especiales. Se gana al golpear y con el tiempo. Codecs la regala al meditar. | 🟡 |
 | Oro | Es individual. Se obtiene de enemigos y cofres y se gasta en la tienda. | 🟡 |
 
 **Estados alterados**
@@ -98,7 +98,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 - ✅ Veneno: lo causa el enemigo lento. Los drones lo quitan.
 - ✅ Parálisis: la causa Nemty.
 - ✅ Empuje: lo causan Pippo y Mordaz.
-- ✅ Atracción: la causa Codex.
+- ✅ Atracción: la causa Codecs.
 - ✅ Mejoras de armadura y estadísticas.
 - ✅ Invulnerabilidad.
 
@@ -117,7 +117,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 - ✅ La caja de ataque es la de recibir golpes con un 50 % más de alcance. 🟡 Ese alcance se aplica hacia donde mira el personaje.
 - ✅ Los enemigos hacen daño al tocar la caja del héroe.
 
-🟡 El golpe fuerte gasta 2 de estamina. Rodar no gasta estamina: tiene un tiempo de espera propio. Codex puede rodar más veces gracias a sus botas.
+🟡 El golpe fuerte gasta 2 de estamina. Rodar no gasta estamina: tiene un tiempo de espera propio. Codecs puede rodar más veces gracias a sus botas.
 
 ## 8. Personajes
 
@@ -125,7 +125,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
 |---|---|---|---|---|
 | Nemty | 9 | 3 | 9 | ✅ 3 |
 | Pippo | 5 | 9 | 4 | ✅ 5 |
-| Codex | 6 | 6 | 6 | ✅ 4 |
+| Codecs | 6 | 6 | 6 | ✅ 4 |
 | Mordaz | 9 | 3 | 6 | ✅ 3, se recarga más rápido que la de Nemty |
 
 🟡 Equivalencia en números: la fuerza es el daño, la velocidad va de 60 a 140 px/s y la vida va de 60 a 140 HP.
@@ -152,7 +152,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
   - 🟡 Armadura ligera, niveles 1 a 3.
 - **Prohibido:** armadura pesada.
 
-### Codex: artista marcial con teclado
+### Codecs: artista marcial con teclado
 - **Especial 1:** un cono atrae a los enemigos hacia un punto. Después lanza un golpe en área cilíndrica, que en 2D es un círculo.
 - **Especial 2:** medita en posición de loto durante 10 s:
   - Es invulnerable mientras medita.
@@ -178,7 +178,7 @@ Cada personaje presente en la partida da su bonificación a todos los jugadores:
   - Se cura más entre rondas.
   - Puede sacrificar vida a cambio de más daño o de más estamina para atacar más seguido.
 
-## 9. Drones de apoyo (Nemty y Codex)
+## 9. Drones de apoyo (Nemty y Codecs)
 
 Efectos posibles:
 - Vida con el tiempo.
@@ -248,7 +248,7 @@ Para el prototipo se prueban **2 tipos**:
 ## 14. Riesgos y limitaciones
 
 - **Equilibrio:**
-  - La meditación de Codex es muy fuerte: 10 s de invulnerabilidad, curación del equipo y una mejora propia.
+  - La meditación de Codecs es muy fuerte: 10 s de invulnerabilidad, curación del equipo y una mejora propia.
   - Mordaz tiene peores estadísticas que Nemty; la recarga rápida de su estamina lo compensa en parte.
   - Pippo no tiene ninguna habilidad defensiva.
   - Todo se podrá ajustar en el panel.

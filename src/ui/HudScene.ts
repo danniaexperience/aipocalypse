@@ -42,7 +42,8 @@ export class HudScene extends Phaser.Scene {
     this.g = this.add.graphics();
     this.sim.players.forEach((p, i) => {
       const x = 4 + i * (PANEL_W + 2);
-      this.names.push(this.add.text(x + 9, 3, this.sim.cfg.characters[p.char].name, FONT));
+      this.add.image(x, 3, `cara-${p.char}`).setOrigin(0, 0);
+      this.names.push(this.add.text(x + 15, 2, this.sim.cfg.characters[p.char].name, FONT));
       this.states.push(this.add.text(x + 9, 21, '', { ...FONT, color: '#ff8080' }));
     });
     this.roundText = this.add.text(476, 3, '', FONT).setOrigin(1, 0);
@@ -70,18 +71,18 @@ export class HudScene extends Phaser.Scene {
       const x = 4 + i * (PANEL_W + 2);
       const c = cfg.characters[p.char];
       g.fillStyle(0x000000, 0.45).fillRect(x - 1, 2, PANEL_W, 27);
-      g.fillStyle(c.color).fillRect(x + 1, 4, 6, 6);
+      g.fillStyle(c.color).fillRect(x, 15, 12, 1);
       // Vida
-      const hpW = PANEL_W - 6;
-      g.fillStyle(0x3a1418).fillRect(x + 1, 13, hpW, 3);
-      g.fillStyle(p.state === 'alive' ? 0xe04050 : 0x803038).fillRect(x + 1, 13, Math.round((hpW * Math.max(0, p.hp)) / p.maxHp), 3);
+      const hpW = PANEL_W - 18;
+      g.fillStyle(0x3a1418).fillRect(x + 15, 11, hpW, 3);
+      g.fillStyle(p.state === 'alive' ? 0xe04050 : 0x803038).fillRect(x + 15, 11, Math.round((hpW * Math.max(0, p.hp)) / p.maxHp), 3);
       // Estamina: una pastilla por golpe
       const pips = c.staminaMax;
       const pw = Math.min(10, Math.floor((hpW - (pips - 1) * 2) / pips));
       for (let k = 0; k < pips; k++) {
         const fill = Math.max(0, Math.min(1, p.stamina.value - k));
-        g.fillStyle(0x2a3a20).fillRect(x + 1 + k * (pw + 2), 18, pw, 2);
-        if (fill > 0) g.fillStyle(fill >= 1 ? 0xd8f060 : 0x809040).fillRect(x + 1 + k * (pw + 2), 18, Math.round(pw * fill), 2);
+        g.fillStyle(0x2a3a20).fillRect(x + 15 + k * (pw + 2), 16, pw, 2);
+        if (fill > 0) g.fillStyle(fill >= 1 ? 0xd8f060 : 0x809040).fillRect(x + 15 + k * (pw + 2), 16, Math.round(pw * fill), 2);
       }
       let st = '';
       if (p.state === 'downed') st = sim.solo && p.autoRevives > 0 ? 'CAÍDO' : `CAÍDO ${Math.ceil(p.bleedout)}s`;
@@ -94,7 +95,7 @@ export class HudScene extends Phaser.Scene {
       }
       this.set(this.states[i], st);
       this.states[i].setColor(p.status.poison > 0 && p.status.bleed <= 0 ? '#90f090' : '#ff8080');
-      this.states[i].setX(x + 1).setY(20);
+      this.states[i].setX(x + 1).setY(18);
     });
 
     // Ronda, tiempo y enemigos

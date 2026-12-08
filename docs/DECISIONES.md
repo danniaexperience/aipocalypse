@@ -35,20 +35,20 @@ Registro de lo decidido en cada fase y de los valores ajustados.
 - **Estados:** reaplicar renueva la duración, no acumula. El daño de estado ignora la invulnerabilidad tras golpe.
 - **Enemigos y héroe no chocan:** los enemigos se plantan a 12 px (pies a pies) y los héroes pueden atravesar la horda rodando.
 - **Cámara:** solo sigue al jugador 1. En local, centro del grupo atado a un encuadre de 480×270 (nadie sale de pantalla) y zoom 2 si el grupo cabe en 180×95 px.
-- **Bonos de Pippo (oro) y Codex (energía)** se calculan y se muestran en el cartel inicial, pero no tienen efecto hasta las fases 2b y 2c.
+- **Bonos de Pippo (oro) y Codecs (energía)** se calculan y se muestran en el cartel inicial, pero no tienen efecto hasta las fases 2b y 2c.
 - **Especial (L / Y / botón Esp.)** se lee pero no hace nada hasta la fase 2b.
 - **No se repite personaje** en la selección (ya confirmado por otro jugador = bloqueado).
 
 ### Valores iniciales
 | Grupo | Valor |
 |---|---|
-| Velocidad (1-10 → px/s) | 60 → 140 · Nemty 78, Pippo 131, Codex 104, Mordaz 78 |
-| Vida (1-10 → HP) | 60 → 140 · Nemty 131, Pippo 87, Codex 104, Mordaz 104 (+10 con Nemty en el grupo) |
+| Velocidad (1-10 → px/s) | 60 → 140 · Nemty 78, Pippo 131, Codecs 104, Mordaz 78 |
+| Vida (1-10 → HP) | 60 → 140 · Nemty 131, Pippo 87, Codecs 104, Mordaz 104 (+10 con Nemty en el grupo) |
 | Daño | fuerza × 3 · golpe 2 ×1,25 · fuerte ×2,2 |
-| Estamina máx. / recarga por s | Nemty 3 / 1,2 · Pippo 5 / 2,5 · Codex 4 / 2,0 · Mordaz 3 / 2,0 · pausa antes de recargar 0,5 s |
+| Estamina máx. / recarga por s | Nemty 3 / 1,2 · Pippo 5 / 2,5 · Codecs 4 / 2,0 · Mordaz 3 / 2,0 · pausa antes de recargar 0,5 s |
 | Golpe | 0,06 s preparación · 0,10 activo · 0,12 recuperación · combo si se encadena en 0,4 s · empuje 110 · aturdido 0,15 s |
 | Golpe fuerte | 2 de estamina · 0,22 / 0,12 / 0,25 s · empuje 240 · aturdido 0,35 s |
-| Rodar | ×2,4 velocidad · 0,28 s · 0,24 s invulnerable · espera 1,0 s (Pippo 0,9, Codex 0,6) |
+| Rodar | ×2,4 velocidad · 0,28 s · 0,24 s invulnerable · espera 1,0 s (Pippo 0,9, Codecs 0,6) |
 | Cajas | héroe: pies 10×6, golpes 14×20 · lento: 10×6 y 14×18 · medio: 8×6 y 12×16 |
 | Lento | 30 px/s · 60 HP · 8 daño · veneno 1/8 |
 | Medio | 55 px/s · 35 HP · 6 daño · sangrado 1/5 |
@@ -59,3 +59,17 @@ Registro de lo decidido en cada fase y de los valores ajustados.
 
 ### Rendimiento medido
 Escritorio, 120 enemigos vivos persiguiendo: 0,24 ms de simulación y 0,7 ms por fotograma completo. No medido aún en un móvil real.
+
+## Fase 2a.1 · Portada, arte pixelado y sonidos (8 de diciembre de 2026)
+
+Por petición del equipo, se adelanta parte del arte al blocking.
+
+- **Nombre:** el personaje es **Codecs**, no Codex. Se ha cambiado en el código, los documentos y el diseño.
+- **Portada:** primera escena del juego. La portada se reduce a 180×270 (pixelada a la altura de la pantalla), con un fondo desenfocado de la misma imagen en los lados. El primer toque o tecla desbloquea el audio, como exige el navegador.
+- **Imágenes de `referencias/`:** se usan en la portada, en las fichas de selección (retrato pixelado de 68×117 dentro del marco, recortado a 88×150 con el fondo gris vuelto transparente) y en el HUD (cara de 12×12 por jugador). Se generan con `npm run assets` (`scripts/build-assets.mjs`, con sharp) y se guardan en `public/assets/`.
+- **Sprites en partida:** las ilustraciones tienen fondo pintado y la hoja de Nemty solo mira a un lado, así que no se pueden recortar limpias. Se han dibujado sprites originales de 16×24 para cada héroe (colores, pelo y arma de su ficha), como mapas de caracteres en `src/render/sprites.ts`. Tienen 3 fotogramas (quieto y dos pasos, generados levantando una pierna), voltereta al rodar y tumbados al caer. El arma es un sprite aparte que gira al preparar y al golpear (combo 1, combo 2 y golpe fuerte con arcos distintos). Mordaz lleva además escudo.
+- **Enemigos:** el **lento es un zombi** (14×20, verde, ojos rojos, ropa rota) y el **medio es un robot** (12×18, esqueleto metálico con visor rojo). Esto resuelve la pregunta abierta n.º 3. Ambos tienen animación de andar y destello blanco al recibir golpes.
+- **Partículas:** restos verdes y rojos al morir un zombi, chispas al morir un robot y destellos al golpear. Usan los emisores de Phaser, que reutilizan las partículas.
+- **Anillo del personaje:** bajo los pies de cada héroe, de su color, para encontrarlo dentro de la horda. La separación entre enemigos sube de 11 a 13 px.
+- **Sonidos:** sintetizados con Web Audio en `src/audio/sfx.ts`, sin archivos ni licencias: golpe al aire, impacto, golpe fuerte, muerte de zombi y de robot, daño al héroe, veneno, sangrado, rodar, caer, levantarse, inicio y fin de ronda, victoria, derrota, menús y gemidos de zombi de fondo (más frecuentes cuantos más zombis hay). Botón 🔊 en la esquina y tecla M para silenciar; la preferencia se guarda en el navegador.
+- **Pruebas en desarrollo:** `vite.config.ts` añade, solo en `npm run dev`, un `POST /__snap` que guarda una foto exacta del lienzo de 480×270 en `screenshots-tmp/` (ignorada por git).

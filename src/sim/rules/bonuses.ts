@@ -4,7 +4,7 @@ import type { CharacterId } from '../../config/characters';
 export interface GroupBonusRules {
   nemtyHp: number;
   pippoGold: number;
-  codexEnergy: number;
+  codecsEnergy: number;
   mordazHeal: number;
 }
 
@@ -24,7 +24,7 @@ export function groupBonuses(present: readonly CharacterId[], r: GroupBonusRules
   return {
     bonusHp: has('nemty') ? r.nemtyHp : 0,
     goldMult: 1 + (has('pippo') ? r.pippoGold : 0),
-    energyMult: 1 + (has('codex') ? r.codexEnergy : 0),
+    energyMult: 1 + (has('codecs') ? r.codecsEnergy : 0),
     extraRoundHeal: has('mordaz') ? r.mordazHeal : 0,
   };
 }

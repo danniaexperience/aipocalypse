@@ -6,6 +6,8 @@ import type { Slot } from '../input';
 import { PAD } from '../input/gamepad';
 import { WorldRenderer } from '../render/worldRenderer';
 import { Simulation } from '../sim/simulation';
+import type { Phase } from '../sim/types';
+import { sfx } from '../audio/sfx';
 
 const STEP = 1 / 60;
 const VIEW_W = 480;
@@ -23,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private acc = 0;
   private zoom = 1;
   private endTimer = 0;
+  private lastPhase: Phase = 'intro';
 
   constructor() {
     super('game');
@@ -32,6 +35,7 @@ export class GameScene extends Phaser.Scene {
     this.slots = data.slots;
     this.acc = 0;
     this.endTimer = 0;
+    this.lastPhase = 'intro';
     this.sim = new Simulation(app.config, data.chars, {
       seed: (Date.now() & 0xffffff) | 1,
       tether: data.chars.length > 1 ? { w: VIEW_W, h: VIEW_H } : null,
@@ -82,11 +86,38 @@ export class GameScene extends Phaser.Scene {
     const p1 = this.sim.players[0];
     input.touch.setReviveVisible(p1.canRevive);
 
-    // Eventos de la simulación → pequeños efectos de cámara.
+    // Eventos de la simulación → sonido, partículas y temblor de cámara.
     for (const ev of this.sim.events) {
-      if (ev.type === 'heroHit') this.cameras.main.shake(80, 0.004);
+      this.view.onEvent(ev);
+      switch (ev.type) {
+        case 'swing': sfx.play(ev.heavy ? 'heavySwing' : 'swing'); break;
+        case 'roll': sfx.play('roll'); break;
+        case 'hit': sfx.play(ev.heavy ? 'heavyHit' : 'hit'); break;
+        case 'kill': sfx.play(ev.kind === 'slow' ? 'zombieDie' : 'robotDie'); break;
+        case 'heroHit':
+          this.cameras.main.shake(80, 0.004);
+          sfx.play(ev.status === 'poison' ? 'poison' : ev.status === 'bleed' ? 'bleed' : 'heroHurt');
+          break;
+        case 'down': sfx.play('down'); break;
+        case 'revive': sfx.play('revive'); break;
+        case 'roundStart': sfx.play('roundStart'); break;
+        case 'roundEnd': if (this.sim.phase !== 'won') sfx.play('roundEnd'); break;
+        default: break;
+      }
     }
     this.sim.events.length = 0;
+
+    // Gemidos de zombi de fondo, más frecuentes cuantos más zombis hay.
+    if (this.sim.phase === 'combat') {
+      const zombies = Math.min(30, this.sim.enemies.reduce((n, e) => n + (e.active && e.kind === 'slow' ? 1 : 0), 0));
+      if (Math.random() < (deltaMs / 1000) * 0.06 * zombies) sfx.play('groan');
+    }
+
+    if (this.sim.phase !== this.lastPhase) {
+      if (this.sim.phase === 'won') sfx.play('victory');
+      if (this.sim.phase === 'lost') sfx.play('defeat');
+      this.lastPhase = this.sim.phase;
+    }
 
     if (this.sim.phase === 'won' || this.sim.phase === 'lost') {
       this.endTimer += deltaMs / 1000;
