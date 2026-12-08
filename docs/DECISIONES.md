@@ -291,7 +291,7 @@ Nano Banana repitió el reposo con las correcciones, partido en dos imágenes de
 | Hueco mínimo entre filas | 44 px | 239 px |
 | Hueco mínimo entre fotogramas | 9 px (se corta bien, pero va justo) | 29 px |
 | Fila «derecha» | De perfil: corregida | — |
-| Coherencia | **Fallo:** en la fila 2 (abajo-derecha) los fotogramas 5–8 llevan un núcleo azul en el pecho que no está en los 1–4: parpadea en bucle | Bien |
+| Coherencia | **Fallo:** en la fila 2 (abajo-derecha) los fotogramas 5–8 llevan un núcleo azul en el pecho que no está en los 1–4: parpadea en bucle. Arreglado sin pedir otra hoja (ver abajo) | Bien |
 
 Entre las dos imágenes cambia un poco el tono de la armadura y cómo se sujeta el martillo según la dirección; al girar se nota poco.
 
@@ -300,6 +300,10 @@ Entre las dos imágenes cambia un poco el tono de la armadura y cómo se sujeta 
 - **Animaciones en dos imágenes:** `<personaje>-<animación>-1` (filas 1–3) y `-2` (filas 4–5). Si están las dos mitades, ganan a una hoja entera. Cada mitad se escala para que el personaje mida lo mismo: la menor de sus alturas de pie, sin pasar de 200 px.
 - **Formatos:** PNG, WebP o JPG; si hay varios del mismo archivo, gana el PNG.
 - El recorte informa del fondo detectado, la altura de pie y los huecos mínimos de cada imagen.
+- **Arreglos de fotogramas** (`FRAME_FIXES` en `scripts/build-assets.mjs`): por archivo y fila, qué fotogramas usar y en qué orden. La fila 2 de `nemty-reposo-1` usa `1-2-3-4-4-3-2-1`: los cuatro buenos de ida y vuelta, con una breve pausa arriba y abajo de la respiración.
+  - Funciona porque en el reposo cada fotograma cambia respecto al anterior más o menos lo mismo que cualquier otro (son redibujos, no una curva de respiración), así que ir y volver se ve igual de fluido.
+  - Solo vale para movimientos que se pueden ir y volver (reposo). En andar y en los golpes, al revés se nota: ahí la coherencia tiene que venir de Nano Banana.
+  - Si se recibe la hoja corregida, se borra la regla.
 
 | Valor | Por defecto |
 |---|---|

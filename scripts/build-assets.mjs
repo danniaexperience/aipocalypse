@@ -33,6 +33,16 @@ const ENEMY_FRAMES = { idle: 6, walk: 8, attack: 6, ability: 6, hurt: 3 };
 const TARGET_H = 200;
 /** Margen transparente alrededor de cada fotograma nuevo (px). */
 const PAD = 6;
+/**
+ * Arreglos de fotogramas de las hojas nuevas, para no tener que pedirlas otra vez.
+ * Por archivo (sin extensión) y fila de ESA imagen (1 = la de arriba): qué fotogramas usar y en qué
+ * orden (1 = el primero). Solo sirve en movimientos que se pueden ir y volver (reposo); no en andar ni golpes.
+ */
+const FRAME_FIXES = {
+  // Fila 2 (abajo-derecha): los fotogramas 5–8 llevan un núcleo en el pecho que no está en los 1–4.
+  // Se usan los 1–4 de ida y vuelta.
+  'nemty-reposo-1': { 2: [1, 2, 3, 4, 4, 3, 2, 1] },
+};
 
 /** Cajas de las filas de animación (coordenadas de la imagen original de 1500×2000). */
 const X0 = 66, X1 = 1434;
@@ -307,6 +317,16 @@ async function buildAtlas(id) {
     for (const p of parts) {
       const cut = await cutSheet(p.file, { rows: p.rows, frames });
       for (const w of cut.warnings) console.warn(`  ${p.file}: ${w}`);
+      const base = p.file.split('/').pop().replace(/.[^.]+$/, '');
+      for (const [row, order] of Object.entries(FRAME_FIXES[base] ?? {})) {
+        const cells = cut.rows[row - 1];
+        if (!cells || order.length !== frames || order.some((i) => !cells[i - 1])) {
+          console.warn(`  ${base}: arreglo de la fila ${row} no válido (${order.join(',')})`);
+          continue;
+        }
+        cut.rows[row - 1] = order.map((i) => cells[i - 1]);
+        console.log(`  ${base}: fila ${row} con los fotogramas ${order.join('-')}`);
+      }
       console.log(`  ${p.file}: fondo ${cut.mode} · de pie ${cut.standH} px · huecos mínimos: filas ${cut.rowGap} px, fotogramas ${cut.colGap} px`);
       cuts.push(cut);
     }
