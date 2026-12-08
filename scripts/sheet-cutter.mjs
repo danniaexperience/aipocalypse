@@ -92,8 +92,10 @@ const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 /**
  * Corta una hoja (PNG, WebP o JPG): `rows` filas × `frames` fotogramas.
  * Devuelve la imagen RGBA sin fondo y, por fila, los fotogramas con su rectángulo y su ancla.
+ * `standFrames` (1 = el primero): fotogramas de la fila 1 en los que el personaje está de pie, para medir
+ * su altura (por defecto, todos). Hace falta cuando casi todos están agachados, como al rodar.
  */
-export async function cutSheet(file, { rows, frames }) {
+export async function cutSheet(file, { rows, frames, standFrames }) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
   const warnings = [];
@@ -151,7 +153,7 @@ export async function cutSheet(file, { rows, frames }) {
     const ground = median(cells.map((c) => c.bodyBottom));
     const ax = fitLine(cells.map((c) => c.foot));
     cells.forEach((c, i) => { c.ax = ax[i]; c.ground = ground; });
-    if (ri === 0) standH = median(cells.map((c) => c.bodyH));
+    if (ri === 0) standH = median((standFrames ? standFrames.map((i) => cells[i - 1]) : cells).map((c) => c.bodyH));
     out.push(cells);
   });
   return { rgba, W, H, rows: out, standH, warnings, mode, rowGap: R.minGap, colGap };

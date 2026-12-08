@@ -383,3 +383,48 @@ El encadenado confirma el orden: golpe1 termina con el martillo en horizontal, q
 
 ### Comprobado
 - Combo en las 8 direcciones a 844×390 (`docs/capturas/nemty-combo.gif`, a cámara lenta ×2,7) y en escritorio, sin errores en consola.
+
+## Fase 2a.9 · Golpe fuerte y esquiva de Nemty; atlas en páginas y versión para móvil (9 de diciembre de 2026)
+
+Nano Banana entregó `nemty-fuerte` y `nemty-esquiva`, cada una en dos imágenes con fondo transparente (`referencias/animaciones/nemty-fuerte-1.png`, `-2.png`, `nemty-esquiva-1.png` y `-2.png`). La esquiva es nueva: Nemty se encoge y rueda como una bola de placas de acero. Con esto, Nemty ya no usa nada de la vista lateral antigua.
+
+También llegó una hoja de muestra de las pasivas de la esquiva (base, Barrera Cinética, Rueda Trituradora y Reactor Sobrecargado, una fila cada una y una sola dirección). Se guarda en `referencias/pasivas/nemty-esquiva-pasivas.png`, fuera de `animaciones/` para que el script no la recorte como animación. Su diseño de juego y su pantalla están pendientes de acordar.
+
+### Revisión
+
+| | fuerte filas 1–3 | fuerte filas 4–5 | esquiva filas 1–3 | esquiva filas 4–5 |
+|---|---|---|---|---|
+| Altura de pie | 275 px | 272 px | 276 px | 264 px |
+| Hueco mínimo entre filas / fotogramas | 15 / 10 px | 195 / 18 px | 45 / 76 px | 238 / 87 px |
+
+- **Golpe fuerte:** se lee bien en las 8 direcciones. La preparación (martillo arriba) cae en los fotogramas 1–3 y el impacto en el 4–5, que coincide con la ventana activa (0,22–0,34 s de 0,59 s). Único fallo: en la fila de frente, el fotograma 3 pinta la cabeza del martillo naranja con brillo cian, un diseño distinto durante unos 0,07 s. Puede pasar por un destello de carga; si molesta, se reordena o se pide de nuevo.
+- **Esquiva:** agacharse, bola (fotogramas 2–4), levantarse y guardia. Se lee bien en todas las direcciones; el polvo del rodar ya lo pone el juego.
+
+### Cambios en el recorte
+- Al rodar casi todos los fotogramas están agachados o en bola, y la altura de pie medida salía en 224 px: Nemty habría salido un 23 % más grande. Ahora `STAND_FRAMES` (en `scripts/build-assets.mjs`) dice en qué fotogramas está de pie: al rodar, el 6 («vuelve a la guardia»). Con eso mide 276 px, como el resto.
+
+### Atlas en páginas y versión para móvil
+- **Antes:** un atlas por personaje, en una sola textura. El de Nemty iba a pasar de 8192 px de alto, el máximo de muchos Android.
+- **Ahora:** cada animación es un bloque. Los bloques se colocan en páginas de 4096 px como mucho, por estantes y los más altos primero (`packPages`). Cada página es un `<id>-<n>.png`.
+- Cada página tiene una copia a mitad de resolución (`<id>-<n>-m.png`). Todas las medidas son pares, así que en la mitad las celdas caen en el mismo sitio relativo: no hacen falta datos aparte.
+- **Qué se carga:**
+  - Pantallas táctiles: la mitad.
+  - El resto: la completa.
+  - `?sprites=full` o `?sprites=half` lo fuerza, para comparar.
+- **Dibujo:** cada página es una malla instanciada. Todas comparten luz, niebla y fuegos, y los héroes llevan además su silueta. Es una llamada de dibujo más por página.
+
+| Nemty | Antes (fase 2a.8) | Ahora |
+|---|---|---|
+| Atlas | 1716×5237, sin fuerte ni esquiva | 1 página de 3384×3952 con todo |
+| Memoria de vídeo en escritorio | 36 MB | 51 MB |
+| Memoria de vídeo en móvil | 36 MB | 12,8 MB |
+
+- En el juego, la mitad de resolución apenas se distingue de la completa (el personaje se ve a ~110 px).
+- Coste por fotograma, simulación y dibujo: 3,6 ms en escritorio.
+
+### Dibujo de la esquiva
+Si el personaje tiene hoja de esquiva (`roll` con 5 direcciones), se reparten sus 6 fotogramas a lo largo del rodar (0,28 s). Si no la tiene, sigue como antes: el andar dando una vuelta entera.
+
+### Comprobado
+- Golpe fuerte y esquiva en las 8 direcciones a 844×390 (`docs/capturas/nemty-fuerte-esquiva.gif`, a cámara lenta ×2,7). Además, a mitad de resolución y en escritorio.
+- Sin errores en consola. Tests (43), `tsc` y `vite build` pasan.

@@ -6,7 +6,7 @@ import { CHARACTER_ORDER } from '../config/characters';
 import { GRAPHICS } from '../config/graphics';
 import type { Simulation } from '../sim/simulation';
 import type { Player, SimEvent } from '../sim/types';
-import { atlasTexture } from './assets';
+import { atlasTextures } from './assets';
 import { ATLAS } from './atlas.gen';
 import { octant, sideOctant } from './directions';
 import { ParticleSystem, Shockwaves } from './particles';
@@ -74,15 +74,14 @@ export class EntityRenderer {
     this.T = sim.cfg.world.tile;
     for (const id of CHARACTER_ORDER) {
       const color = new THREE.Color(sim.cfg.characters[id].color);
-      const layer = new SpriteLayer(atlasTexture(id), ATLAS[id], 4, GRAPHICS.heroScale, color);
+      const layer = new SpriteLayer(atlasTextures(id), ATLAS[id], 4, GRAPHICS.heroScale, { silhouette: color });
       this.layers.set(id, layer);
-      this.group.add(layer.mesh, layer.xray!);
+      this.group.add(layer.group);
     }
     for (const id of ['slow', 'medium'] as const) {
-      const layer = new SpriteLayer(atlasTexture(id), ATLAS[id], ENEMY_CAPACITY, GRAPHICS[`${id}Scale`]);
-      layer.mesh.renderOrder = 2;
+      const layer = new SpriteLayer(atlasTextures(id), ATLAS[id], ENEMY_CAPACITY, GRAPHICS[`${id}Scale`], { renderOrder: 2 });
       this.layers.set(id, layer);
-      this.group.add(layer.mesh);
+      this.group.add(layer.group);
     }
     const sgeo = new THREE.PlaneGeometry(1, 1);
     sgeo.rotateX(-Math.PI / 2);
@@ -354,10 +353,18 @@ export class EntityRenderer {
       s.anim = anim;
       s.frame = Math.min(n - 1, Math.floor((p.actionTime / (a.windup + a.active + a.recovery)) * n));
     } else if (p.action === 'roll') {
-      s.anim = 'walk';
-      s.frame = Math.floor(t * 16);
-      s.rot = (s.flip ? 1 : -1) * Math.min(1, p.actionTime / cb.roll.duration) * Math.PI * 2;
-      s.scale = 0.88;
+      if (L.directional('roll')) {
+        // Hoja de esquiva: se agacha, se hace bola y se levanta, repartido a lo largo del rodar.
+        const n = L.frames('roll');
+        s.anim = 'roll';
+        s.frame = Math.min(n - 1, Math.floor((p.actionTime / cb.roll.duration) * n));
+      } else {
+        // Sin hoja de esquiva: el andar dando una vuelta entera.
+        s.anim = 'walk';
+        s.frame = Math.floor(t * 16);
+        s.rot = (s.flip ? 1 : -1) * Math.min(1, p.actionTime / cb.roll.duration) * Math.PI * 2;
+        s.scale = 0.88;
+      }
     } else if (p.moving) {
       s.anim = 'walk';
       // Hojas nuevas: el paso sigue a la distancia recorrida, así los pies patinan menos.

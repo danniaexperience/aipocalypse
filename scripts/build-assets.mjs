@@ -12,6 +12,8 @@
 // Hojas nuevas (referencias/animaciones/<personaje>-<animación>.png, de Nano Banana): fondo magenta y
 // 5 filas de direcciones. Las corta scripts/sheet-cutter.mjs y SUSTITUYEN a la animación antigua del
 // mismo nombre. En el atlas, cada animación lleva su propia celda: las nuevas tienen más resolución.
+// El atlas se reparte en páginas de 4096 px como mucho (<id>-<n>.png), cada una con su copia a mitad de
+// resolución para móvil (<id>-<n>-m.png).
 import sharp from 'sharp';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cutSheet } from './sheet-cutter.mjs';
@@ -29,10 +31,18 @@ const FILE_ANIMS = {
 /** Fotogramas por fila de cada animación nueva (los de docs/prompts-nano-banana.md). */
 const HERO_FRAMES = { idle: 8, walk: 8, attack1: 6, attack2: 6, special: 8, roll: 6, hurt: 3 };
 const ENEMY_FRAMES = { idle: 6, walk: 8, attack: 6, ability: 6, hurt: 3 };
+/**
+ * Animaciones en las que casi todos los fotogramas están agachados: la altura de pie (que fija la escala)
+ * se mide solo en estos fotogramas (1 = el primero). Al rodar, el 6 es "de vuelta en guardia".
+ */
+const STAND_FRAMES = { roll: [6] };
 /** Altura máxima de pie en las hojas nuevas (px): más grande se reduce; más pequeño se deja igual. */
 const TARGET_H = 200;
 /** Margen transparente alrededor de cada fotograma nuevo (px). */
 const PAD = 6;
+/** Lado máximo de una página del atlas (px). 4096 lo admite cualquier GPU con WebGL 2; más no en muchos móviles. */
+const PAGE_MAX = 4096;
+const even = (n) => n + (n & 1);
 /**
  * Arreglos de fotogramas de las hojas nuevas, para no tener que pedirlas otra vez.
  * Por archivo (sin extensión) y fila de ESA imagen (1 = la de arriba): qué fotogramas usar y en qué
@@ -284,9 +294,9 @@ async function buildAtlas(id) {
   // Altura de pie en la hoja antigua: fija la escala de las hojas nuevas para que el personaje mida lo mismo.
   const oldStandH = median(oldRows.find((r) => r.anim === 'idle').frames.map((f) => f.h));
   const kept = oldRows.filter((r) => !replaced.has(r.anim));
-  const composites = [];
-  const anims = {};
-  let atlasW = 0, atlasH = 0;
+  // Cada bloque se monta con coordenadas propias y luego se coloca en una página (packPages).
+  // Todas las medidas son pares: así la página a mitad de resolución tiene las celdas en el mismo sitio.
+  const blocks = [];
 
   // Bloque antiguo (vista lateral): celda común, una fila por animación.
   if (kept.length) {
@@ -296,18 +306,18 @@ async function buildAtlas(id) {
       for (const f of r.frames) { half = Math.max(half, f.ax, f.w - f.ax); cellH = Math.max(cellH, f.h); }
     }
     const cellW = Math.ceil(half) * 2 + 4;
-    cellH += 4;
+    cellH = even(cellH + 4);
+    const block = { w: cellW * maxFrames, h: cellH * kept.length, anims: {}, items: [] };
     kept.forEach((r, ri) => {
-      anims[r.anim] = { x: 0, y: ri * cellH, cellW, cellH, foot: 2, frames: r.frames.length, dirs: 1, scale: 1 };
+      block.anims[r.anim] = { x: 0, y: ri * cellH, cellW, cellH, foot: 2, frames: r.frames.length, dirs: 1, scale: 1 };
       r.frames.forEach((f, fi) => {
-        composites.push({
+        block.items.push({
           input: f.rgba, raw: { width: f.w, height: f.h, channels: 4 },
           left: fi * cellW + Math.round(cellW / 2 - f.ax), top: ri * cellH + cellH - 2 - f.h,
         });
       });
     });
-    atlasW = cellW * maxFrames;
-    atlasH = cellH * kept.length;
+    blocks.push(block);
   }
 
   // Bloques nuevos: 5 filas de direcciones por animación, cada una con su celda.
@@ -315,7 +325,7 @@ async function buildAtlas(id) {
     const frames = (id === 'slow' || id === 'medium' ? ENEMY_FRAMES : HERO_FRAMES)[anim];
     const cuts = [];
     for (const p of parts) {
-      const cut = await cutSheet(p.file, { rows: p.rows, frames });
+      const cut = await cutSheet(p.file, { rows: p.rows, frames, standFrames: STAND_FRAMES[anim] });
       for (const w of cut.warnings) console.warn(`  ${p.file}: ${w}`);
       const base = p.file.split('/').pop().replace(/.[^.]+$/, '');
       for (const [row, order] of Object.entries(FRAME_FIXES[base] ?? {})) {
@@ -344,9 +354,10 @@ async function buildAtlas(id) {
     const half = Math.ceil(Math.max(left, right));
     const cellW = half * 2 + PAD * 2;
     const footY = PAD + Math.ceil(up); // línea de los pies dentro de la celda
-    const cellH = footY + Math.ceil(down) + PAD;
-    const y0 = atlasH;
-    anims[anim] = { x: 0, y: y0, cellW, cellH, foot: cellH - footY, frames, dirs: 5, scale: +(oldStandH / standH).toFixed(4) };
+    const cellH = even(footY + Math.ceil(down) + PAD);
+    const block = { w: cellW * frames, h: cellH * 5, anims: {}, items: [] };
+    block.anims[anim] = { x: 0, y: 0, cellW, cellH, foot: cellH - footY, frames, dirs: 5, scale: +(oldStandH / standH).toFixed(4) };
+    blocks.push(block);
     for (let ri = 0; ri < 5; ri++) {
       const { cut, cells, k } = rows[ri];
       for (let fi = 0; fi < frames; fi++) {
@@ -356,22 +367,69 @@ async function buildAtlas(id) {
         let buf = await sharp(cut.rgba, { raw: { width: cut.W, height: cut.H, channels: 4 } })
           .extract({ left: c.x0, top: c.y0, width: w, height: h }).raw().toBuffer();
         if (k < 1) buf = await sharp(buf, { raw: { width: w, height: h, channels: 4 } }).resize(tw, th).raw().toBuffer();
-        composites.push({
+        block.items.push({
           input: buf, raw: { width: tw, height: th, channels: 4 },
           left: fi * cellW + half + PAD - Math.round((c.ax - c.x0) * k),
-          top: y0 + ri * cellH + footY - Math.round((c.ground - c.y0) * k),
+          top: ri * cellH + footY - Math.round((c.ground - c.y0) * k),
         });
       }
     }
-    atlasW = Math.max(atlasW, cellW * frames);
-    atlasH += cellH * 5;
     console.log(`  ${anim} (hoja nueva${parts.length > 1 ? ', en 2 partes' : ''}): de pie → ${standH} px · celda ${cellW}×${cellH} · ${frames} fotogramas × 5 direcciones`);
   }
 
-  await sharp({ create: { width: atlasW, height: atlasH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite(composites).png().toFile(`${OUT}/sprites/${id}.png`);
-  console.log(`${id}: atlas ${atlasW}×${atlasH} · ${Object.entries(anims).map(([a, m]) => `${a} ${m.frames}${m.dirs > 1 ? '×5' : ''}`).join(' · ')}`);
-  return { width: atlasW, height: atlasH, anims };
+  // Páginas: a resolución completa (escritorio) y a la mitad (móvil, -m). Las coordenadas de los datos
+  // son las de la completa; como todo es par, en la mitad caen en el mismo sitio relativo.
+  const pages = packPages(blocks);
+  const anims = {};
+  for (const b of blocks) {
+    for (const [name, m] of Object.entries(b.anims)) anims[name] = { page: b.page, ...m, x: m.x + b.x, y: m.y + b.y };
+  }
+  let bytes = 0;
+  for (const [pi, pg] of pages.entries()) {
+    const items = blocks.filter((b) => b.page === pi).flatMap((b) => b.items.map((it) => ({ ...it, left: it.left + b.x, top: it.top + b.y })));
+    const png = await sharp({ create: { width: pg.width, height: pg.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(items).png().toBuffer();
+    writeFileSync(`${OUT}/sprites/${id}-${pi}.png`, png);
+    await sharp(png).resize(pg.width / 2, pg.height / 2).png().toFile(`${OUT}/sprites/${id}-${pi}-m.png`);
+    bytes += pg.width * pg.height * 4;
+  }
+  const mb = (n) => (n / 2 ** 20).toFixed(1).replace('.', ',');
+  console.log(`${id}: ${pages.length} página(s) ${pages.map((p) => `${p.width}×${p.height}`).join(' + ')} · ${mb(bytes)} MB en vídeo (móvil ${mb(bytes / 4)} MB) · ${Object.entries(anims).map(([a, m]) => `${a} ${m.frames}${m.dirs > 1 ? '×5' : ''}`).join(' · ')}`);
+  return { pages, anims };
+}
+
+/**
+ * Coloca los bloques en páginas de PAGE_MAX como mucho, por estantes: los más altos primero, de izquierda
+ * a derecha, y un estante nuevo debajo cuando no caben. Escribe x, y y page en cada bloque.
+ */
+function packPages(blocks) {
+  const pages = [];
+  const place = (pg, b) => {
+    const shelf = pg.shelves.find((s) => s.x + b.w <= PAGE_MAX && b.h <= s.h);
+    if (shelf) {
+      Object.assign(b, { x: shelf.x, y: shelf.y });
+      shelf.x += b.w;
+    } else {
+      const y = pg.shelves.reduce((t, s) => t + s.h, 0);
+      if (y + b.h > PAGE_MAX) return false;
+      pg.shelves.push({ y, h: b.h, x: b.w });
+      Object.assign(b, { x: 0, y });
+    }
+    b.page = pg.index;
+    pg.width = Math.max(pg.width, b.x + b.w);
+    pg.height = Math.max(pg.height, b.y + b.h);
+    return true;
+  };
+  for (const b of [...blocks].sort((p, q) => q.h - p.h)) {
+    if (b.w > PAGE_MAX || b.h > PAGE_MAX) throw new Error(`Bloque de ${b.w}×${b.h} px: no cabe en una página de ${PAGE_MAX}`);
+    if (!pages.some((pg) => place(pg, b))) {
+      const pg = { index: pages.length, shelves: [], width: 0, height: 0 };
+      pages.push(pg);
+      place(pg, b);
+    }
+  }
+  // Múltiplo de 4: la página de móvil (mitad) sigue teniendo medidas pares.
+  return pages.map((pg) => ({ width: Math.ceil(pg.width / 4) * 4, height: Math.ceil(pg.height / 4) * 4 }));
 }
 
 async function ui() {
@@ -398,7 +456,9 @@ writeFileSync('src/render/atlas.gen.ts', `// Generado por scripts/build-assets.m
 // los pies abajo en el centro: una fila (vista lateral, dirs = 1) o cinco (dirs = 5: abajo, abajo-derecha,
 // derecha, arriba-derecha y arriba; las otras tres se dibujan volteadas).
 export interface AnimMeta {
-  /** Esquina del bloque en el atlas (px). */
+  /** Página del atlas (textura) donde está el bloque. */
+  page: number;
+  /** Esquina del bloque en la página (px, a resolución completa). */
   x: number;
   y: number;
   cellW: number;
@@ -411,8 +471,8 @@ export interface AnimMeta {
   scale: number;
 }
 export interface AtlasMeta {
-  width: number;
-  height: number;
+  /** Medidas de cada página a resolución completa (<id>-<n>.png). La de móvil (<id>-<n>-m.png) mide la mitad. */
+  pages: { width: number; height: number }[];
   anims: Record<string, AnimMeta>;
 }
 export const ATLAS: Record<string, AtlasMeta> = ${JSON.stringify(atlas, null, 2)};

@@ -3,7 +3,9 @@
 // los pies abajo en el centro: una fila (vista lateral, dirs = 1) o cinco (dirs = 5: abajo, abajo-derecha,
 // derecha, arriba-derecha y arriba; las otras tres se dibujan volteadas).
 export interface AnimMeta {
-  /** Esquina del bloque en el atlas (px). */
+  /** Página del atlas (textura) donde está el bloque. */
+  page: number;
+  /** Esquina del bloque en la página (px, a resolución completa). */
   x: number;
   y: number;
   cellW: number;
@@ -16,28 +18,23 @@ export interface AnimMeta {
   scale: number;
 }
 export interface AtlasMeta {
-  width: number;
-  height: number;
+  /** Medidas de cada página a resolución completa (<id>-<n>.png). La de móvil (<id>-<n>-m.png) mide la mitad. */
+  pages: { width: number; height: number }[];
   anims: Record<string, AnimMeta>;
 }
 export const ATLAS: Record<string, AtlasMeta> = {
   "nemty": {
-    "width": 1716,
-    "height": 5237,
+    "pages": [
+      {
+        "width": 3384,
+        "height": 3952
+      }
+    ],
     "anims": {
-      "special": {
-        "x": 0,
-        "y": 0,
-        "cellW": 166,
-        "cellH": 97,
-        "foot": 2,
-        "frames": 8,
-        "dirs": 1,
-        "scale": 1
-      },
       "walk": {
+        "page": 0,
         "x": 0,
-        "y": 97,
+        "y": 2700,
         "cellW": 206,
         "cellH": 250,
         "foot": 7,
@@ -45,9 +42,32 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "dirs": 5,
         "scale": 0.47
       },
-      "attack1": {
+      "roll": {
+        "page": 0,
         "x": 0,
-        "y": 1347,
+        "y": 1410,
+        "cellW": 224,
+        "cellH": 258,
+        "foot": 14,
+        "frames": 6,
+        "dirs": 5,
+        "scale": 0.47
+      },
+      "special": {
+        "page": 0,
+        "x": 0,
+        "y": 0,
+        "cellW": 222,
+        "cellH": 282,
+        "foot": 9,
+        "frames": 8,
+        "dirs": 5,
+        "scale": 0.47
+      },
+      "attack1": {
+        "page": 0,
+        "x": 1776,
+        "y": 0,
         "cellW": 268,
         "cellH": 276,
         "foot": 11,
@@ -56,8 +76,9 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 0.47
       },
       "attack2": {
-        "x": 0,
-        "y": 2727,
+        "page": 0,
+        "x": 1344,
+        "y": 1410,
         "cellW": 286,
         "cellH": 252,
         "foot": 8,
@@ -66,8 +87,9 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 0.47
       },
       "idle": {
-        "x": 0,
-        "y": 3987,
+        "page": 0,
+        "x": 1648,
+        "y": 2700,
         "cellW": 208,
         "cellH": 250,
         "foot": 8,
@@ -78,10 +100,15 @@ export const ATLAS: Record<string, AtlasMeta> = {
     }
   },
   "pippo": {
-    "width": 1872,
-    "height": 560,
+    "pages": [
+      {
+        "width": 1872,
+        "height": 560
+      }
+    ],
     "anims": {
       "idle": {
+        "page": 0,
         "x": 0,
         "y": 0,
         "cellW": 234,
@@ -92,6 +119,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "walk": {
+        "page": 0,
         "x": 0,
         "y": 112,
         "cellW": 234,
@@ -102,6 +130,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack1": {
+        "page": 0,
         "x": 0,
         "y": 224,
         "cellW": 234,
@@ -112,6 +141,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack2": {
+        "page": 0,
         "x": 0,
         "y": 336,
         "cellW": 234,
@@ -122,6 +152,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "special": {
+        "page": 0,
         "x": 0,
         "y": 448,
         "cellW": 234,
@@ -134,54 +165,63 @@ export const ATLAS: Record<string, AtlasMeta> = {
     }
   },
   "codecs": {
-    "width": 1808,
-    "height": 575,
+    "pages": [
+      {
+        "width": 1808,
+        "height": 580
+      }
+    ],
     "anims": {
       "idle": {
+        "page": 0,
         "x": 0,
         "y": 0,
         "cellW": 226,
-        "cellH": 115,
+        "cellH": 116,
         "foot": 2,
         "frames": 8,
         "dirs": 1,
         "scale": 1
       },
       "walk": {
+        "page": 0,
         "x": 0,
-        "y": 115,
+        "y": 116,
         "cellW": 226,
-        "cellH": 115,
+        "cellH": 116,
         "foot": 2,
         "frames": 8,
         "dirs": 1,
         "scale": 1
       },
       "attack1": {
+        "page": 0,
         "x": 0,
-        "y": 230,
+        "y": 232,
         "cellW": 226,
-        "cellH": 115,
+        "cellH": 116,
         "foot": 2,
         "frames": 6,
         "dirs": 1,
         "scale": 1
       },
       "attack2": {
+        "page": 0,
         "x": 0,
-        "y": 345,
+        "y": 348,
         "cellW": 226,
-        "cellH": 115,
+        "cellH": 116,
         "foot": 2,
         "frames": 6,
         "dirs": 1,
         "scale": 1
       },
       "special": {
+        "page": 0,
         "x": 0,
-        "y": 460,
+        "y": 464,
         "cellW": 226,
-        "cellH": 115,
+        "cellH": 116,
         "foot": 2,
         "frames": 8,
         "dirs": 1,
@@ -190,10 +230,15 @@ export const ATLAS: Record<string, AtlasMeta> = {
     }
   },
   "mordaz": {
-    "width": 1582,
-    "height": 550,
+    "pages": [
+      {
+        "width": 1584,
+        "height": 552
+      }
+    ],
     "anims": {
       "idle": {
+        "page": 0,
         "x": 0,
         "y": 0,
         "cellW": 226,
@@ -204,6 +249,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "walk": {
+        "page": 0,
         "x": 0,
         "y": 110,
         "cellW": 226,
@@ -214,6 +260,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack1": {
+        "page": 0,
         "x": 0,
         "y": 220,
         "cellW": 226,
@@ -224,6 +271,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack2": {
+        "page": 0,
         "x": 0,
         "y": 330,
         "cellW": 226,
@@ -234,6 +282,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "special": {
+        "page": 0,
         "x": 0,
         "y": 440,
         "cellW": 226,
@@ -246,10 +295,15 @@ export const ATLAS: Record<string, AtlasMeta> = {
     }
   },
   "slow": {
-    "width": 876,
-    "height": 456,
+    "pages": [
+      {
+        "width": 876,
+        "height": 456
+      }
+    ],
     "anims": {
       "idle": {
+        "page": 0,
         "x": 0,
         "y": 0,
         "cellW": 146,
@@ -260,6 +314,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "walk": {
+        "page": 0,
         "x": 0,
         "y": 114,
         "cellW": 146,
@@ -270,6 +325,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack": {
+        "page": 0,
         "x": 0,
         "y": 228,
         "cellW": 146,
@@ -280,6 +336,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "ability": {
+        "page": 0,
         "x": 0,
         "y": 342,
         "cellW": 146,
@@ -292,10 +349,15 @@ export const ATLAS: Record<string, AtlasMeta> = {
     }
   },
   "medium": {
-    "width": 900,
-    "height": 440,
+    "pages": [
+      {
+        "width": 900,
+        "height": 440
+      }
+    ],
     "anims": {
       "idle": {
+        "page": 0,
         "x": 0,
         "y": 0,
         "cellW": 150,
@@ -306,6 +368,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "walk": {
+        "page": 0,
         "x": 0,
         "y": 110,
         "cellW": 150,
@@ -316,6 +379,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "attack": {
+        "page": 0,
         "x": 0,
         "y": 220,
         "cellW": 150,
@@ -326,6 +390,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
         "scale": 1
       },
       "ability": {
+        "page": 0,
         "x": 0,
         "y": 330,
         "cellW": 150,
