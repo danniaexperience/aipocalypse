@@ -34,6 +34,7 @@ export default defineConfig(({ command }) => ({
   },
   server: { host: true },
   test: {
-    include: ['tests/**/*.test.ts'],
+    // Los .mjs prueban los scripts de assets (JavaScript sin tipos, fuera de tsc).
+    include: ['tests/**/*.test.ts', 'tests/**/*.test.mjs'],
   },
 }));

@@ -428,3 +428,69 @@ Si el personaje tiene hoja de esquiva (`roll` con 5 direcciones), se reparten su
 ### Comprobado
 - Golpe fuerte y esquiva en las 8 direcciones a 844×390 (`docs/capturas/nemty-fuerte-esquiva.gif`, a cámara lenta ×2,7). Además, a mitad de resolución y en escritorio.
 - Sin errores en consola. Tests (43), `tsc` y `vite build` pasan.
+
+## Fase 2a.10 · Hojas de Pippo y atlas de referencia (9 de diciembre de 2026)
+
+Llegó el lote de Pippo de Nano Banana: 19 imágenes WebP con fondo transparente, sin nombre. Se identificaron por su contenido y se renombraron con la nomenclatura de Nemty. Las variantes llevan un sufijo detrás de la animación (`-fuego`, `-rayo`, `-b`). `npm run assets` todavía no las carga: su nombre no encaja con el de una animación del juego.
+
+| Imagen | Qué es | Archivo |
+|---|---|---|
+| 39 | Andar, filas 1–3 | `pippo-andar-1.webp` (falta `-2`) |
+| 40 | Golpe 1 con las dagas cian, filas 4–5 | `pippo-golpe1-2.webp` (falta `-1`) |
+| 23 + 22 | Golpe 1 con dagas de fuego | `pippo-golpe1-fuego-1` y `-2` |
+| 25 + 24 | Golpe 2 con dagas de fuego | `pippo-golpe2-fuego-1` y `-2` |
+| 37 + 36 | Golpe fuerte: tajo en X con las dos dagas (8 fotogramas) | `pippo-fuerte-1` y `-2` |
+| 38 | Otro golpe de 8 fotogramas (ráfaga de cuchilladas), filas 1–3 | `pippo-fuerte-b-1.webp` (falta `-2`) |
+| 29 + 28 | Esquiva | `pippo-esquiva-1` y `-2` |
+| 27 + 26 | Esquiva con rayos (mismas poses que la 29 + 28) | `pippo-esquiva-rayo-1` y `-2` |
+| 35 + 34 | Otra toma de la esquiva | `pippo-esquiva-b-1` y `-2` |
+| 33 + 32 | Daño | `pippo-dano-1` y `-2` |
+| 31 | Extras: caído, levantarse, con las manos y hackear | `pippo-extras.webp` |
+| 30 | Muestra de pasivas: esquiva, esquiva con rayos y los dos golpes de fuego | `referencias/pasivas/pippo-pasivas.webp` |
+
+Lectura provisional, pendiente de que la confirme el director: el fuego y el rayo son pasivas, porque la hoja de muestra 30 los junta con la esquiva base. La 38 y la 35 + 34 son otras tomas.
+
+### En el juego
+- **Pippo usa ya** la esquiva, el golpe fuerte y el daño en 5 direcciones. El daño queda en el atlas, pero el juego todavía no lo dibuja: sigue con el destello blanco.
+- **Siguen con la hoja maestra antigua (solo perfil):**
+  - Reposo y golpe 2: no hay hoja.
+  - Andar y golpe 1: falta una de las dos mitades.
+
+| Pippo | Antes | Ahora |
+|---|---|---|
+| Atlas | 1872×560 | 3968×1728 |
+| Memoria de vídeo en escritorio | 4 MB | 26 MB |
+| Memoria de vídeo en móvil | 4 MB | 6,5 MB |
+
+### Revisión de las hojas
+- **Golpe fuerte (37 + 36):** las filas 4 y 5 son casi iguales, las dos de 3/4 de espaldas. Hacia arriba se ve bien, pero no es de espaldas pura.
+- **Golpes de fuego (23, 25) y esquiva con rayos (27):** la fila 1 no es de frente; repite la vista 3/4 de la fila 2.
+- **Esquiva con rayos (27):** en la fila 3, los fotogramas 3 y 4 pierden los rayos.
+- **Golpe 1 (40 y 22):** en la fila 4, el fotograma 1 mira de frente.
+- **Fotogramas que se tocan:** la 25 (filas 2 y 3) y la 38 (fila 2).
+
+### Cambios en el recorte (`scripts/sheet-cutter.mjs`)
+- **Fotogramas distintos por fila:** `frames` puede ser una lista, como en la hoja de extras (6, 4, 6, 6).
+- **Fotogramas que se tocan:** si dos se tocan, se parten por la columna más estrecha cerca del centro del tramo, con un aviso.
+  - Solo se hace si el tramo mide al menos 1,6 veces la mediana de los demás.
+  - Así, una hoja a la que le falta un fotograma sigue dando error en vez de partir a un personaje.
+  - Tiene tests en `tests/sheet-cutter.test.mjs`. Vitest ahora también carga los `.mjs` de `tests/`.
+
+### Atlas de referencia (`npm run atlas:ref -- pippo`)
+- `scripts/build-reference-atlas.mjs` junta todas las hojas de un personaje en `referencias/atlas/<personaje>-atlas.png`. El juego no lo usa.
+- **Formato:**
+  - Fondo magenta.
+  - Misma escala para todo (de pie, 150 px) y pies alineados.
+  - Un bloque por animación o variante, con su nombre, sus fotogramas y sus archivos.
+  - Las 5 direcciones etiquetadas.
+  - Columnas: movimiento · golpes · golpe fuerte y extras · esquivas.
+- **Lo que falta:**
+  - Una mitad que no existe sale como hueco discontinuo, con el nombre del archivo que hay que pedir.
+  - Una animación básica sin hoja nueva se enseña con la versión antigua de perfil, en la fila «Derecha».
+- **Uso:** es un índice para el equipo y una referencia para Nano Banana.
+  - Como plantilla de las hojas de otro personaje no sustituye a una imagen por animación.
+  - Al reducirla para la entrada de Nano Banana, cada figura queda en unos 30–40 px.
+
+### Comprobado
+- Esquiva y golpe fuerte de Pippo en 8 direcciones, en escritorio (1280×720) y a 844×390 con el atlas a mitad de resolución.
+- Sin errores en consola. Tests (46), `tsc` y `vite build` pasan.

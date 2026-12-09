@@ -20,8 +20,14 @@ const KEY = 90;
 /** Manchas sueltas menores que esto (px) son ruido de compresión. */
 const SPECK = 40;
 
-/** Divide un perfil (píxeles de figura por línea) en `n` tramos cortando por los n-1 huecos más anchos. */
-export function splitByGaps(profile, n) {
+/**
+ * Divide un perfil (píxeles de figura por línea) en `n` tramos cortando por los n-1 huecos más anchos.
+ * Con `forceSplit`, si dos fotogramas se tocan (hay menos tramos que `n`), parte el tramo más ancho por
+ * su línea más estrecha cerca del centro. Solo lo hace si ese tramo mide al menos 1,6 veces la mediana de
+ * los demás: así una hoja con un fotograma de menos sigue dando error en vez de partir un personaje.
+ * `forced` dice cuántos cortes se han forzado.
+ */
+export function splitByGaps(profile, n, { forceSplit = false } = {}) {
   const runs = [];
   let s = -1;
   for (let i = 0; i <= profile.length; i++) {
@@ -29,7 +35,20 @@ export function splitByGaps(profile, n) {
     if (on && s < 0) s = i;
     if (!on && s >= 0) { runs.push([s, i - 1]); s = -1; }
   }
-  if (runs.length < n) return { spans: null, found: runs.length, minGap: 0 };
+  let forced = 0;
+  while (forceSplit && runs.length < n && runs.length > 1) {
+    const width = (r) => r[1] - r[0] + 1;
+    let wi = 0;
+    runs.forEach((r, i) => { if (width(r) > width(runs[wi])) wi = i; });
+    const others = runs.filter((_, i) => i !== wi).map(width).sort((p, q) => p - q);
+    const [a, b] = runs[wi], w = width(runs[wi]);
+    if (w < others[others.length >> 1] * 1.6) break;
+    let at = -1, low = Infinity;
+    for (let x = a + Math.floor(w * 0.3); x <= a + Math.ceil(w * 0.7); x++) if (profile[x] < low) { low = profile[x]; at = x; }
+    runs.splice(wi, 1, [a, at], [at + 1, b]);
+    forced++;
+  }
+  if (runs.length < n) return { spans: null, found: runs.length, minGap: 0, forced };
   const gaps = runs.slice(1).map((r, i) => ({ i, w: r[0] - runs[i][1] - 1 }));
   const cut = gaps.sort((a, b) => b.w - a.w).slice(0, n - 1);
   const minGap = cut.length ? Math.min(...cut.map((g) => g.w)) : Infinity;
@@ -40,7 +59,7 @@ export function splitByGaps(profile, n) {
     if (at.has(i)) { spans.push([start, runs[i][1]]); start = runs[i + 1][0]; }
   }
   spans.push([start, runs[runs.length - 1][1]]);
-  return { spans, found: runs.length, minGap };
+  return { spans, found: runs.length - forced, minGap, forced };
 }
 
 /** Componentes conexas (4 vecinos) de la máscara dentro de un rectángulo. Devuelve listas de índices. */
@@ -90,7 +109,8 @@ function fitLine(values, tol = 8) {
 const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 
 /**
- * Corta una hoja (PNG, WebP o JPG): `rows` filas × `frames` fotogramas.
+ * Corta una hoja (PNG, WebP o JPG): `rows` filas × `frames` fotogramas (un número, o una lista con los
+ * fotogramas de cada fila, como en la hoja de extras).
  * Devuelve la imagen RGBA sin fondo y, por fila, los fotogramas con su rectángulo y su ancla.
  * `standFrames` (1 = el primero): fotogramas de la fila 1 en los que el personaje está de pie, para medir
  * su altura (por defecto, todos). Hace falta cuando casi todos están agachados, como al rodar.
@@ -134,10 +154,12 @@ export async function cutSheet(file, { rows, frames, standFrames }) {
   R.spans.forEach(([y0, y1], ri) => {
     const colProfile = new Uint32Array(W);
     for (let y = y0; y <= y1; y++) for (let x = 0; x < W; x++) colProfile[x] += mask[y * W + x];
-    const C = splitByGaps(colProfile, frames);
-    if (!C.spans) throw new Error(`${file}: fila ${ri + 1}: se esperaban ${frames} fotogramas y hay ${C.found} piezas`);
+    const n = Array.isArray(frames) ? frames[ri] : frames;
+    const C = splitByGaps(colProfile, n, { forceSplit: true });
+    if (!C.spans) throw new Error(`${file}: fila ${ri + 1}: se esperaban ${n} fotogramas y hay ${C.found} piezas`);
     colGap = Math.min(colGap, C.minGap);
-    if (C.minGap < 8) warnings.push(`fila ${ri + 1}: hueco entre fotogramas de solo ${C.minGap} px`);
+    if (C.forced) warnings.push(`fila ${ri + 1}: ${C.forced === 1 ? 'dos fotogramas se tocan' : `${C.forced} pares de fotogramas se tocan`}; cortados por la línea más estrecha`);
+    else if (C.minGap < 8) warnings.push(`fila ${ri + 1}: hueco entre fotogramas de solo ${C.minGap} px`);
     const cells = C.spans.map(([x0, x1]) => {
       // Caja real de la figura y cuerpo (la pieza más grande: deja fuera el dron o el orbe).
       let top = y1, bot = y0;

@@ -102,16 +102,16 @@ export const ATLAS: Record<string, AtlasMeta> = {
   "pippo": {
     "pages": [
       {
-        "width": 1872,
-        "height": 560
+        "width": 3968,
+        "height": 1728
       }
     ],
     "anims": {
       "idle": {
         "page": 0,
         "x": 0,
-        "y": 0,
-        "cellW": 234,
+        "y": 1280,
+        "cellW": 180,
         "cellH": 112,
         "foot": 2,
         "frames": 8,
@@ -121,8 +121,8 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "walk": {
         "page": 0,
         "x": 0,
-        "y": 112,
-        "cellW": 234,
+        "y": 1392,
+        "cellW": 180,
         "cellH": 112,
         "foot": 2,
         "frames": 8,
@@ -132,8 +132,8 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "attack1": {
         "page": 0,
         "x": 0,
-        "y": 224,
-        "cellW": 234,
+        "y": 1504,
+        "cellW": 180,
         "cellH": 112,
         "foot": 2,
         "frames": 6,
@@ -143,24 +143,46 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "attack2": {
         "page": 0,
         "x": 0,
-        "y": 336,
-        "cellW": 234,
+        "y": 1616,
+        "cellW": 180,
         "cellH": 112,
         "foot": 2,
         "frames": 6,
         "dirs": 1,
         "scale": 1
       },
-      "special": {
+      "hurt": {
+        "page": 0,
+        "x": 3288,
+        "y": 0,
+        "cellW": 226,
+        "cellH": 226,
+        "foot": 9,
+        "frames": 3,
+        "dirs": 5,
+        "scale": 0.43
+      },
+      "roll": {
         "page": 0,
         "x": 0,
-        "y": 448,
-        "cellW": 234,
-        "cellH": 112,
-        "foot": 2,
+        "y": 0,
+        "cellW": 276,
+        "cellH": 256,
+        "foot": 19,
+        "frames": 6,
+        "dirs": 5,
+        "scale": 0.43
+      },
+      "special": {
+        "page": 0,
+        "x": 1656,
+        "y": 0,
+        "cellW": 204,
+        "cellH": 230,
+        "foot": 10,
         "frames": 8,
-        "dirs": 1,
-        "scale": 1
+        "dirs": 5,
+        "scale": 0.43
       }
     }
   },
