@@ -13,6 +13,7 @@ Este archivo va en la carpeta raíz del juego. Claude Code lo lee al empezar cad
 
 ## Documentos de referencia
 - `docs/diseno-del-juego.md`: diseño completo del juego. Es la fuente de verdad.
+- `docs/AUDITORIA-ANIMACIONES.md`: inventario de las hojas de animación (qué hay, qué falta, dónde va y cómo se llama). `docs/prompt-antigravity.md`: prompts para que Antigravity genere las que faltan.
 - `referencias/`: única fuente del arte del juego: portada, imagen de selección de personaje, hojas maestras de Codecs, Mordaz, Nemty y Pippo, y hoja de enemigos (zombi y robot); y en `referencias/animaciones/`, las hojas de animación nuevas de Nano Banana (magenta o transparentes, 5 direcciones; ver `docs/prompts-nano-banana.md`); y en `referencias/pasivas/`, muestras de las mejoras (no se recortan como animación). Las variantes de una animación llevan sufijo (`pippo-golpe1-fuego-1.webp`) y el juego aún no las carga. `npm run atlas:ref -- <personaje>` junta todas sus hojas en `referencias/atlas/<personaje>-atlas.png`, un índice para el equipo y para Nano Banana que el juego no usa. `npm run assets` (`scripts/build-assets.mjs`) recorta de ahí los atlas de animación (en páginas de 4096 px como mucho, con copia a mitad de resolución para móvil), las fichas, las caras del HUD y la portada en `public/assets/`.
 
 ## Tecnología
