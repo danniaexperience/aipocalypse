@@ -494,3 +494,13 @@ Lectura provisional, pendiente de que la confirme el director: el fuego y el ray
 ### Comprobado
 - Esquiva y golpe fuerte de Pippo en 8 direcciones, en escritorio (1280×720) y a 844×390 con el atlas a mitad de resolución.
 - Sin errores en consola. Tests (46), `tsc` y `vite build` pasan.
+
+## Fase 2a.11 · Pasivas de Pippo confirmadas y auditoría de animaciones (10 de diciembre de 2026)
+
+- **Pasivas de Pippo, confirmadas por el director:**
+  - **Fuego:** evoluciona el ataque básico.
+  - **Rayo:** evoluciona el rodar.
+  - **Rodar extendido:** otra pasiva del rodar.
+- **Renombrado:** la esquiva del salto largo (imágenes 29 + 28) es el rodar extendido y pasa a `pippo-esquiva-larga-1/-2`. La que estaba como `pippo-esquiva-b` (35 + 34) es la esquiva básica y pasa a `pippo-esquiva-1/-2`: el juego usa ahora esta.
+- **Atlas de referencia:** `larga` cuenta como pasiva.
+- **Auditoría:** `docs/AUDITORIA-ANIMACIONES.md` hace el inventario de hojas (qué hay, qué falta, dónde va y cómo se llama). `docs/prompt-antigravity.md` tiene los prompts para que Antigravity genere las que faltan.

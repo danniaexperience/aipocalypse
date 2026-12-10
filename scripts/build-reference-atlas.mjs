@@ -35,7 +35,7 @@ const NAMES = {
   reposo: 'Reposo', andar: 'Andar', golpe1: 'Golpe 1', golpe2: 'Golpe 2', fuerte: 'Golpe fuerte',
   esquiva: 'Esquiva', dano: 'Daño', extras: 'Extras',
 };
-const VARIANTS = { fuego: 'fuego (pasiva)', rayo: 'rayo (pasiva)', b: 'toma B' };
+const VARIANTS = { fuego: 'fuego (pasiva)', rayo: 'rayo (pasiva)', larga: 'larga (pasiva)', b: 'toma B' };
 const DIRS = ['Abajo', 'Abajo-derecha', 'Derecha', 'Arriba-derecha', 'Arriba'];
 const ORDER = ['reposo', 'andar', 'golpe1', 'golpe2', 'fuerte', 'esquiva', 'dano', 'extras'];
 /** Columna de cada animación en el atlas: movimiento · golpes · golpe fuerte y extras · esquivas. */

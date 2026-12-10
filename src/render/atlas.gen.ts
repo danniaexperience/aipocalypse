@@ -102,15 +102,15 @@ export const ATLAS: Record<string, AtlasMeta> = {
   "pippo": {
     "pages": [
       {
-        "width": 3968,
-        "height": 1728
+        "width": 3728,
+        "height": 1600
       }
     ],
     "anims": {
       "idle": {
         "page": 0,
         "x": 0,
-        "y": 1280,
+        "y": 1150,
         "cellW": 180,
         "cellH": 112,
         "foot": 2,
@@ -121,7 +121,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "walk": {
         "page": 0,
         "x": 0,
-        "y": 1392,
+        "y": 1262,
         "cellW": 180,
         "cellH": 112,
         "foot": 2,
@@ -132,7 +132,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "attack1": {
         "page": 0,
         "x": 0,
-        "y": 1504,
+        "y": 1374,
         "cellW": 180,
         "cellH": 112,
         "foot": 2,
@@ -143,7 +143,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
       "attack2": {
         "page": 0,
         "x": 0,
-        "y": 1616,
+        "y": 1486,
         "cellW": 180,
         "cellH": 112,
         "foot": 2,
@@ -153,7 +153,7 @@ export const ATLAS: Record<string, AtlasMeta> = {
       },
       "hurt": {
         "page": 0,
-        "x": 3288,
+        "x": 1632,
         "y": 0,
         "cellW": 226,
         "cellH": 226,
@@ -164,18 +164,18 @@ export const ATLAS: Record<string, AtlasMeta> = {
       },
       "roll": {
         "page": 0,
-        "x": 0,
+        "x": 2310,
         "y": 0,
-        "cellW": 276,
-        "cellH": 256,
-        "foot": 19,
+        "cellW": 236,
+        "cellH": 222,
+        "foot": 13,
         "frames": 6,
         "dirs": 5,
         "scale": 0.43
       },
       "special": {
         "page": 0,
-        "x": 1656,
+        "x": 0,
         "y": 0,
         "cellW": 204,
         "cellH": 230,

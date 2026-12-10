@@ -3,7 +3,7 @@
 Este documento guarda dos prompts y el orden en que se usan:
 
 1. **Prompt para Nano Banana:** se pega en la conversación donde se generaron las hojas de Nemty y Pippo. Le pide un resumen de lo aprendido.
-2. **Prompt para Antigravity:** se pega al abrir este repositorio en Antigravity.
+2. **Prompt para Antigravity:** se pega al abrir en Antigravity el repositorio `https://github.com/danniaexperience/aipocalypse` (rama `main`), clonado o abierto desde la carpeta local.
 3. **Resumen de Nano Banana:** se pega en Antigravity justo después del prompt anterior.
 
 El estado de las hojas está en `docs/AUDITORIA-ANIMACIONES.md`.
@@ -22,8 +22,9 @@ conversación. Escríbele un traspaso en español, en texto plano, con estas sec
    aparecían y desaparecían, fotogramas pegados, fondo no liso).
 3. ERRORES QUE SE REPITEN y cómo evitarlos desde el primer intento.
 4. PROMPTS FINALES: copia literal, en inglés, del prompt completo que dio la mejor hoja de cada tipo
-   (reposo, andar, golpe, golpe fuerte, esquiva, daño, extras, pasivas de fuego y de rayo).
-5. PASIVAS: qué representa cada variante (fuego, rayo…) y cómo se dibuja, para repetirla igual.
+   (reposo, andar, golpe, golpe fuerte, esquiva, daño, extras, pasivas de fuego, rayo y rodar extendido).
+5. PASIVAS: cómo se dibuja cada una para repetirla igual. En Pippo, el fuego evoluciona el ataque
+   básico, el rayo evoluciona el rodar y el rodar extendido es un rodar más largo.
 
 Sé concreto y no resumas las reglas generales del formato (5 filas, fondo magenta, etc.): el otro agente
 ya las tiene. Lo que necesita es lo que solo sabe esta conversación.
@@ -35,6 +36,9 @@ ya las tiene. Lo que necesita es lo que solo sabe esta conversación.
 Eres el agente de arte del repositorio Aipocalypse, un juego cooperativo 2.5D en Three.js. Tu trabajo
 es GENERAR las hojas de animación que faltan y guardarlas en la carpeta correcta con el nombre
 correcto. No programas: el código ya recorta las hojas y las mete en el juego.
+
+REPOSITORIO: https://github.com/danniaexperience/aipocalypse, rama main. Si no lo tienes abierto,
+clónalo y ejecuta `npm install`. Trabaja siempre sobre la última versión de main.
 
 LEE PRIMERO, EN ESTE ORDEN:
 1. CLAUDE.md: reglas del proyecto. Responde y documenta en español.
@@ -52,6 +56,13 @@ REFERENCIAS QUE ADJUNTAR AL GENERAR CADA HOJA:
   aspecto. Por ejemplo, pippo-esquiva-1.webp para Pippo. Así se mantienen el mismo traje, la misma
   arma y la misma escala.
 - Para la segunda mitad de una animación (-2), su primera mitad (-1).
+
+PASIVAS DE PIPPO (ya generadas; sirven de modelo para las de los demás cuando el director las defina):
+- Fuego (pippo-golpe1-fuego, pippo-golpe2-fuego): evoluciona el ataque básico.
+- Rayo (pippo-esquiva-rayo): evoluciona el rodar.
+- Rodar extendido (pippo-esquiva-larga): un rodar más largo.
+Una pasiva se guarda como variante de la animación que cambia: <personaje>-<animación>-<pasiva>-1/-2.
+No inventes pasivas de otros personajes: genera solo las que el director te describa.
 
 TAREA:
 1. Genera las hojas de la sección 5 de la auditoría, en ese orden de prioridad.
@@ -74,7 +85,8 @@ LÍMITES:
 - No edites nada de src/, scripts/, tests/, public/ ni docs/. Los archivos que regenera
   `npm run assets` (public/assets/ y src/render/atlas.gen.ts) y el atlas de referencia sí cambian:
   es lo esperado.
-- No hagas commit ni push. El director y Claude Code revisan e integran.
+- No hagas commit ni push. Cada push a main publica el juego en GitHub Pages; el director y
+  Claude Code revisan e integran.
 - Si dudas de cómo es un personaje (por ejemplo, el arma de Codecs o el escudo de Mordaz), o de si
   una hoja vale, para y pregunta. No inventes diseño.
 

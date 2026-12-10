@@ -1,6 +1,6 @@
 # Auditoría de animaciones (10 de diciembre de 2026)
 
-Estado de las hojas de animación de Aipocalypse al cierre de la fase 2a.10 (commit `6df7fd3`). Sirve de encargo para el agente que genere las hojas que faltan. Las reglas de formato y los prompts para pegar están en `docs/prompts-nano-banana.md`; este documento dice **qué hay, qué falta y dónde va cada archivo**.
+Estado de las hojas de animación de Aipocalypse tras la fase 2a.10 (repositorio `https://github.com/danniaexperience/aipocalypse`, rama `main`). Sirve de encargo para el agente que genere las hojas que faltan. Las reglas de formato y los prompts para pegar están en `docs/prompts-nano-banana.md`; este documento dice **qué hay, qué falta y dónde va cada archivo**.
 
 ## 1. Dónde está cada cosa
 
@@ -27,7 +27,7 @@ Estado de las hojas de animación de Aipocalypse al cierre de la fase 2a.10 (com
 - **Animación de héroe:** `reposo` (8 fotogramas), `andar` (8), `golpe1` (6), `golpe2` (6), `fuerte` (8), `esquiva` (6), `dano` (3), `extras` (4 filas de 6, 4, 6 y 6; todas mirando abajo-derecha).
 - **Animación de enemigo:** `reposo` (6), `andar` (8), `ataque` (6), `habilidad` (6), `dano` (3), `extras` (2 filas de 8 y 6; todas mirando abajo-derecha).
 - **Mitades:** una hoja 4K lleva las 5 filas en una imagen sin sufijo. Una hoja 2K se parte en dos: `-1` con las filas 1–3 (abajo, abajo-derecha, derecha) y `-2` con las filas 4–5 (arriba-derecha, arriba). **Las dos mitades tienen que existir**; con una sola, el juego sigue usando la hoja antigua.
-- **Variantes** (pasivas u otras tomas): sufijo entre la animación y la mitad, por ejemplo `pippo-golpe1-fuego-1.png` o `pippo-esquiva-b-2.png`. El juego todavía no las carga, pero salen en el atlas de referencia.
+- **Variantes** (pasivas u otras tomas): sufijo entre la animación y la mitad, por ejemplo `pippo-golpe1-fuego-1.png` o `pippo-esquiva-larga-2.png`. El juego todavía no las carga, pero salen en el atlas de referencia.
 - **Formato:** PNG con fondo magenta liso `#FF00FF` o transparente de verdad. Si hay dos archivos con el mismo nombre, gana el `.png` sobre el `.webp` y el `.webp` sobre el `.jpg`.
 - **Una toma nueva de una hoja que ya existe** se guarda como variante (`-b`, `-c`) y no sustituye a la anterior hasta que el director la apruebe.
 
@@ -48,9 +48,19 @@ Estado de las hojas de animación de Aipocalypse al cierre de la fase 2a.10 (com
 | dano | ❌ | ✅ | ❌ | ❌ |
 | extras | ❌ | ✅ (`pippo-extras.webp`, una sola imagen) | ❌ | ❌ |
 
-**Variantes de Pippo que ya existen** (no las carga el juego): `golpe1-fuego` ✅, `golpe2-fuego` ✅, `esquiva-rayo` ✅, `esquiva-b` ✅, `fuerte-b` ½ (falta `pippo-fuerte-b-2`).
+**Pasivas de Pippo que ya existen** (no las carga el juego):
+
+| Pasiva | Qué hace | Archivos |
+|---|---|---|
+| Fuego | Evoluciona el ataque básico: las dagas arden | `pippo-golpe1-fuego` ✅, `pippo-golpe2-fuego` ✅ |
+| Rayo | Evoluciona el rodar: deja rayos al esquivar | `pippo-esquiva-rayo` ✅ |
+| Rodar extendido | Rodar más largo: salto en plancha y voltereta | `pippo-esquiva-larga` ✅ |
+
+Otra toma: `pippo-fuerte-b` ½ (ráfaga de cuchilladas; falta `pippo-fuerte-b-2`; el director no ha dicho si se usa).
 
 **Muestras de pasivas:** `referencias/pasivas/nemty-esquiva-pasivas.png` y `referencias/pasivas/pippo-pasivas.webp`.
+
+**Pasivas de los demás personajes:** no están definidas en este documento. No las generes sin que el director diga qué hace cada una.
 
 ### Enemigos
 
